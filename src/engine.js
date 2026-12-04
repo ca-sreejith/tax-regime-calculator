@@ -28,6 +28,9 @@ function computeSingleRegime({
   ch8DeductionRaw
 }) {
   const isNew = regime === 'new';
+  const surchargeRules=TY2026.surcharge;
+  const t=surchargeRules.thresholds;
+  const r=surchargeRules.rates;
   const slabs = isNew ? getNewRegimeSlabs() : getOldRegimeSlabs(age, isResident);
   const basicExemptionLimit = slabs[0].limit;
 
@@ -110,10 +113,10 @@ function computeSingleRegime({
   // provably cannot apply: even a zero threshold tax cannot reduce liability.
   // Near a threshold, keep the explicit manual-verification guard.
   let noReliefPossible = false;
-  if (totalIncome > 5000000 && !homogeneous) {
-    const thresholds = [5000000,10000000];
-    if (uncappedIncome > 20000000) thresholds.push(20000000);
-    if (!isNew && uncappedIncome > 50000000) thresholds.push(50000000);
+  if (totalIncome > t[0] && !homogeneous) {
+    const thresholds = [t[0],t[1]];
+    if (uncappedIncome > t[2]) thresholds.push(t[2]);
+    if (!isNew && uncappedIncome > t[3]) thresholds.push(t[3]);
     const threshold = thresholds.reverse().find(t => totalIncome > t);
     const raw = rawSurchargeAmount(totalIncome,uncappedNormalTaxNet,cappedTaxNet,isNew,uncappedIncome).amount;
     noReliefPossible = dividendIncome === 0 && !cgInputs.ltcg197PropUnindexed && threshold !== undefined && totalIncome - threshold >= rebateResult.taxAfterRebate + raw;
@@ -127,11 +130,11 @@ function computeSingleRegime({
     }).totalSpecialCgTax : 0;
     const ordinary = pureOrdinary ? tNormal : 0;
     const capped = pureOrdinary ? 0 : tNormal + tCg;
-    const rate = thresholdIncome > 50000000 && !isNew ? 0.37 :
-      thresholdIncome > 20000000 ? 0.25 :
-      thresholdIncome > 10000000 ? 0.15 :
-      thresholdIncome > 5000000 ? 0.10 : 0;
-    return ordinary + capped + ordinary * rate + capped * Math.min(rate, 0.15);
+    const rate = thresholdIncome > t[3] && !isNew ? r[3] :
+      thresholdIncome > t[2] ? r[2] :
+      thresholdIncome > t[1] ? r[1] :
+      thresholdIncome > t[0] ? r[0] : 0;
+    return ordinary + capped + ordinary * rate + capped * Math.min(rate, surchargeRules.cappedMax);
   };
 
   // 5. Surcharge & Marginal Relief
@@ -208,7 +211,7 @@ export function runTaxComparison(input) {
   if (input.unsupportedScenario === true) throw new RangeError('This income/deduction scenario is outside verified calculator coverage.');
   if (!['resident','non-resident','rnor'].includes(input.residentialStatus ?? 'resident')) throw new RangeError('Unknown residential status.');
   const isResident = input.residentialStatus !== 'non-resident';
-  const age = input.dob ? getStatutoryAge(input.dob) : input.age;
+  const age = input.dob ? getStatutoryAge(input.dob,rules.end) : input.age;
   if (!Number.isInteger(age) || age < 0 || age > 125) throw new RangeError('Enter a valid date of birth or age.');
   if (input.dob) {
     const dob = new Date(input.dob + 'T00:00:00Z');
@@ -238,7 +241,7 @@ export function runTaxComparison(input) {
   const stdDedNew = sal.enabled ? Math.min(rules.new.standardDeduction, grossSalary) : 0;
   // Entertainment allowance deduction is not included in Section 19 for TY 2026-27.
   const entAllowanceOld = 0;
-  const profTaxOld = sal.enabled ? Math.min(2500, Math.max(0, sal.professionalTax || 0)) : 0;
+  const profTaxOld = sal.enabled ? Math.min(rules.salary.professionalTaxMax, Math.max(0, sal.professionalTax || 0)) : 0;
 
   const netSalaryOld = Math.max(0, grossSalary - exemptionOld - stdDedOld - profTaxOld);
   const netSalaryNew = Math.max(0, grossSalary - stdDedNew);
