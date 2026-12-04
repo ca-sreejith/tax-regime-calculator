@@ -488,10 +488,10 @@
         <!-- Normal PGBP -->
         <div id="pgbpNormalInputs" class="grid-2">
           <div>
-            <label for="netProfit">Net Taxable Business / Profession Profit (₹)</label>
-            <input type="number" id="netProfit" value="0" min="0" />
+            <label for="netProfit">Net taxable ordinary business profit / loss (negative for loss) (₹)</label>
+            <input type="number" id="netProfit" value="0" />
           </div>
-          <div><label for="netProfitNew">Net taxable business profit — new regime (blank = same as old)</label><input type="number" id="netProfitNew" min="0" placeholder="Enter independently computed profit if different" />
+          <div><label for="netProfitNew">Net taxable ordinary business profit / loss — new regime (blank = same as old)</label><input type="number" id="netProfitNew" placeholder="Enter independently computed profit if different" />
           </div>
         </div>
         <!-- Sec 58 (old 44AD) -->
@@ -559,19 +559,19 @@
         <div class="grid-2">
           <div>
             <label for="stcg196">STCG u/s 196 (STT Listed Equity @ 20%) (₹)</label>
-            <input type="number" id="stcg196" value="0" min="0" />
+            <input type="number" id="stcg196" value="0" />
           </div>
           <div>
             <label for="ltcg198">LTCG u/s 198 (STT Equity @ 12.5% &gt; ₹1.25L) (₹)</label>
-            <input type="number" id="ltcg198" value="0" min="0" />
+            <input type="number" id="ltcg198" value="0" />
           </div>
           <div>
             <label for="ltcg197Other">LTCG u/s 197 Other Assets (@ 12.5%) (₹)</label>
-            <input type="number" id="ltcg197Other" value="0" min="0" />
+            <input type="number" id="ltcg197Other" value="0" />
           </div>
           <div>
             <label for="otherStcg">Other STCG (Non-STT / Debt — Slab Rate) (₹)</label>
-            <input type="number" id="otherStcg" value="0" min="0" />
+            <input type="number" id="otherStcg" value="0" />
           </div>
           <div>
             <label for="ltcg197PropUnindexed">Pre-23-Jul-2024 Land/Bldg LTCG (Unindexed) (₹)</label>
@@ -718,7 +718,7 @@
       if (el.validity.badInput) throw new RangeError('Invalid numeric input: ' + id);
       if (el.value === '') return 0;
       const n = Number(el.value);
-      if (!Number.isFinite(n) || n < 0 || n > Number.MAX_SAFE_INTEGER) throw new RangeError('Invalid or unsupported amount: ' + id);
+      if (!Number.isFinite(n) || (n < 0 && !['netProfit','netProfitNew','stcg196','ltcg198','ltcg197Other','otherStcg'].includes(id)) || Math.abs(n) > Number.MAX_SAFE_INTEGER) throw new RangeError('Invalid or unsupported amount: ' + id);
       return n;
     };
     const chk = (id) => document.getElementById(id).checked;
@@ -997,11 +997,11 @@
       document.getElementById('compBody').innerHTML = rows.join('');
 
       const cfBox = document.getElementById('carryForwardNote');
-      if (res.hpResult.oldHpLossCarryForward > 0 || res.hpResult.newHpLossDisallowed > 0) {
+      if (res.hpResult.oldHpLossCarryForward > 0 || res.hpResult.newHpLossDisallowed > 0 || res.businessLosses.oldCarryForward > 0 || res.businessLosses.newCarryForward > 0 || res.capitalLosses.shortCarryForward > 0 || res.capitalLosses.longCarryForward > 0) {
         cfBox.classList.remove('hidden');
         cfBox.innerHTML = `<strong>House Property Loss Carry Forward (Sec 110 — up to 8 Tax Years):</strong> `
           + `Old Regime unabsorbed loss to carry forward: <strong>₹${fmt(res.hpResult.oldHpLossCarryForward)}</strong> | `
-          + `New Regime disallowed loss (no carry-forward): <strong>₹${fmt(res.hpResult.newHpLossDisallowed || 0)}</strong>.`;
+          + `New Regime disallowed loss (no carry-forward): <strong>₹${fmt(res.hpResult.newHpLossDisallowed || 0)}</strong>.` + `<br>Unabsorbed ordinary business loss: old ₹${fmt(res.businessLosses.oldCarryForward)}, new ₹${fmt(res.businessLosses.newCarryForward)}. Unabsorbed capital losses: STCL ₹${fmt(res.capitalLosses.shortCarryForward)}, LTCL ₹${fmt(res.capitalLosses.longCarryForward)}. Carry-forward eligibility depends on statutory conditions and timely return filing.`;
       } else {
         cfBox.classList.add('hidden');
       }
