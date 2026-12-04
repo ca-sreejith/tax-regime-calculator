@@ -54,13 +54,13 @@ export function computeRebateSec156({
 }
 
 // Helper: computes raw surcharge before marginal relief for a given total income and tax split
-function rawSurchargeAmount(totalIncome, normalTaxNet, cappedTaxNet, isNewRegime) {
+export function rawSurchargeAmount(totalIncome, normalTaxNet, cappedTaxNet, isNewRegime, uncappedIncome = totalIncome) {
   if (totalIncome <= 5000000) return { rate: 0, amount: 0 };
 
   let topRate = 0.10;
-  if (totalIncome > 50000000) {
+  if (uncappedIncome > 50000000) {
     topRate = isNewRegime ? 0.25 : 0.37;
-  } else if (totalIncome > 20000000) {
+  } else if (uncappedIncome > 20000000) {
     topRate = 0.25;
   } else if (totalIncome > 10000000) {
     topRate = 0.15;
@@ -78,6 +78,7 @@ export function computeSurchargeWithMarginalRelief({
   normalTaxNet,
   cappedTaxNet,
   isNewRegime,
+  uncappedIncome = totalIncome,
   computeTaxAtThresholdFn
 }) {
   const totalBaseTax = normalTaxNet + cappedTaxNet;
@@ -89,12 +90,15 @@ export function computeSurchargeWithMarginalRelief({
     totalIncome,
     normalTaxNet,
     cappedTaxNet,
-    isNewRegime
+    isNewRegime,
+    uncappedIncome
   );
 
   // Identify the applicable surcharge threshold just below totalIncome
-  const thresholds = [50000000, 20000000, 10000000, 5000000];
-  const threshold = thresholds.find(t => totalIncome > t);
+  const thresholds = [5000000,10000000];
+  if (uncappedIncome > 20000000) thresholds.push(20000000);
+  if (!isNewRegime && uncappedIncome > 50000000) thresholds.push(50000000);
+  const threshold = thresholds.reverse().find(t => totalIncome > t);
 
   let marginalRelief = 0;
   if (threshold && typeof computeTaxAtThresholdFn === 'function') {
@@ -102,7 +106,7 @@ export function computeSurchargeWithMarginalRelief({
     const maxPayableWithRelief = taxPlusSurchargeAtThreshold + (totalIncome - threshold);
     const actualPayableBeforeRelief = totalBaseTax + rawSurcharge;
     if (actualPayableBeforeRelief > maxPayableWithRelief) {
-      marginalRelief = actualPayableBeforeRelief - maxPayableWithRelief;
+      marginalRelief = Math.min(rawSurcharge, actualPayableBeforeRelief - maxPayableWithRelief);
     }
   }
 
