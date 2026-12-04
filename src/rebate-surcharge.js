@@ -56,19 +56,20 @@ export function computeRebateSec156({
 
 // Helper: computes raw surcharge before marginal relief for a given total income and tax split
 export function rawSurchargeAmount(totalIncome, normalTaxNet, cappedTaxNet, isNewRegime, uncappedIncome = totalIncome) {
-  if (totalIncome <= 5000000) return { rate: 0, amount: 0 };
+  const {thresholds:t,rates:r,newMax,cappedMax}=TY2026.surcharge;
+  if (totalIncome <= t[0]) return { rate: 0, amount: 0 };
 
-  let topRate = 0.10;
-  if (uncappedIncome > 50000000) {
-    topRate = isNewRegime ? 0.25 : 0.37;
-  } else if (uncappedIncome > 20000000) {
-    topRate = 0.25;
-  } else if (totalIncome > 10000000) {
-    topRate = 0.15;
+  let topRate = r[0];
+  if (uncappedIncome > t[3]) {
+    topRate = isNewRegime ? newMax : r[3];
+  } else if (uncappedIncome > t[2]) {
+    topRate = r[2];
+  } else if (totalIncome > t[1]) {
+    topRate = r[1];
   }
 
   // Surcharge on dividend & special-rate CG (Sec 196/197/198) is capped at 15%
-  const cappedRate = Math.min(topRate, 0.15);
+  const cappedRate = Math.min(topRate, cappedMax);
   const amount = (normalTaxNet * topRate) + (cappedTaxNet * cappedRate);
   return { rate: topRate, amount };
 }
@@ -82,8 +83,9 @@ export function computeSurchargeWithMarginalRelief({
   uncappedIncome = totalIncome,
   computeTaxAtThresholdFn
 }) {
+  const t=TY2026.surcharge.thresholds;
   const totalBaseTax = normalTaxNet + cappedTaxNet;
-  if (totalIncome <= 5000000 || totalBaseTax <= 0) {
+  if (totalIncome <= t[0] || totalBaseTax <= 0) {
     return { surchargeRate: 0, rawSurcharge: 0, marginalRelief: 0, netSurcharge: 0 };
   }
 
@@ -96,9 +98,9 @@ export function computeSurchargeWithMarginalRelief({
   );
 
   // Identify the applicable surcharge threshold just below totalIncome
-  const thresholds = [5000000,10000000];
-  if (uncappedIncome > 20000000) thresholds.push(20000000);
-  if (!isNewRegime && uncappedIncome > 50000000) thresholds.push(50000000);
+  const thresholds = [t[0],t[1]];
+  if (uncappedIncome > t[2]) thresholds.push(t[2]);
+  if (!isNewRegime && uncappedIncome > t[3]) thresholds.push(t[3]);
   const threshold = thresholds.reverse().find(t => totalIncome > t);
 
   let marginalRelief = 0;
