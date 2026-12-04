@@ -1,5 +1,6 @@
 export function roundSec516(amount) {
-  if (!Number.isFinite(amount) || amount === 0) return 0;
+  if (typeof amount !== 'number' || !Number.isFinite(amount)) throw new RangeError('Invalid rounding input.');
+  if (amount === 0) return 0;
   const sign = amount < 0 ? -1 : 1;
   const wholeRupees = Math.trunc(Math.abs(amount));
   const remainder = wholeRupees % 10;
