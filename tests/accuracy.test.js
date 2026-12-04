@@ -79,5 +79,11 @@ const cases = [
   ,['HRA no exemption when rent below 10 percent',()=>assert.equal(computeHraExemption([{salary:600000,hra:350000,rent:50000,city:'delhi',eligible:true}]),0)]
   ,['HRA integrated in salary',()=>assert.equal(tax(salary(1500000,{hraPeriods:[{salary:600000,hra:350000,rent:240000,city:'pune',eligible:true}]}),'old'),201240)]
   ,['HRA eligibility confirmation required',()=>assert.throws(()=>computeHraExemption([{salary:600000,hra:350000,rent:240000,city:'pune'}]))]
+  ,['health preventive shared cap',()=>assert.equal(calc({...salary(1500000),deductions:{sec126SelfPreventive:4000,sec126ParentsPreventive:4000}}).deductions.totalOldRaw,5000)]
+  ,['health preventive within individual group limits',()=>assert.equal(calc({...salary(1500000),deductions:{sec126Self:25000,sec126SelfPreventive:4000,sec126ParentsPreventive:3000}}).deductions.totalOldRaw,28000)]
+  ,['uninsured senior parent expenses',()=>assert.equal(calc({...salary(1500000),deductions:{parentsSenior:true,parentsUninsuredVerified:true,sec126ParentsMedExp:65000}}).deductions.totalOldRaw,50000)]
+  ,['unverified uninsured medical expenses rejected',()=>assert.throws(()=>calc({...salary(1500000),deductions:{parentsSenior:true,sec126ParentsMedExp:10000}}))]
+  ,['Agniveer requires verified salary inclusion',()=>assert.throws(()=>calc({...salary(1500000),deductions:{sec125_2:10000}}))]
+  ,['Agniveer eligible in both regimes',()=>{const r=calc({...salary(1500000),deductions:{sec125_2:10000,agniveerVerified:true}});assert.deepEqual([r.deductions.totalOldRaw,r.deductions.totalNewRaw],[10000,10000])}]
 ];
 for (const [name,fn] of cases) test(name,fn);
