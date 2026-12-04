@@ -556,7 +556,7 @@
         <div class="grid-2" style="margin-top:12px;">
           <div>
             <label for="sec146">Sec 146 (old 80JJAA) Deduction [Both Regimes] (₹)</label>
-            <input type="number" id="sec146" value="0" min="0" />
+            <input type="number" id="sec146" value="0" min="0" /><label class="toggle-label"><input type="checkbox" id="sec146Verified" /> Eligible deduction independently computed and verified</label>
           </div>
           <div style="display:flex; align-items:flex-end; padding-bottom:6px;">
             <span id="computedPgbpBadge" style="font-size:12.5px; font-weight:700; color:var(--primary);">Taxable PGBP Income: ₹0</span>
@@ -643,23 +643,29 @@
             <input type="number" id="sec124_3" value="0" min="0" />
           </div>
           <div>
-            <label for="sec126Self">Sec 126 Self/Family Health Ins. (₹)</label>
+            <label for="sec126Self">Sec 126 Self/Family eligible insurance or health scheme (non-cash; proportionate annual premium) (₹)</label>
             <input type="number" id="sec126Self" value="0" min="0" />
           </div>
           <div>
             <label for="sec126SelfMedExp">Sec 126 Self/Spouse Senior Uninsured Med. (₹)</label>
             <input type="number" id="sec126SelfMedExp" value="0" min="0" />
+            <label class="toggle-label"><input type="checkbox" id="selfUninsuredVerified" /> Eligible uninsured resident senior citizen and non-cash medical expenditure verified</label>
+          </div>
+          <div><label for="sec126SelfPreventive">Self/family preventive health check-ups (₹)</label><input type="number" id="sec126SelfPreventive" value="0" min="0" />
           </div>
           <div>
-            <label for="sec126Parents">Sec 126 Parents Health Insurance (₹)</label>
+            <label for="sec126Parents">Sec 126 Parents eligible insurance (non-cash; proportionate annual premium) (₹)</label>
             <input type="number" id="sec126Parents" value="0" min="0" />
           </div>
           <div>
             <label for="sec126ParentsMedExp">Sec 126 Parents Senior Uninsured Med. (₹)</label>
             <input type="number" id="sec126ParentsMedExp" value="0" min="0" />
+            <label class="toggle-label"><input type="checkbox" id="parentsUninsuredVerified" /> Eligible uninsured resident senior parent and non-cash medical expenditure verified</label>
+          </div>
+          <div><label for="sec126ParentsPreventive">Parents preventive health check-ups (₹; combined ₹5,000 cap)</label><input type="number" id="sec126ParentsPreventive" value="0" min="0" />
           </div>
           <div>
-            <label for="sec129">Sec 129 (old 80E) Education Loan Interest (₹)</label>
+            <label for="sec129">Sec 129 (old 80E) independently verified eligible education loan interest (₹; eligible loan and claim period)</label>
             <input type="number" id="sec129" value="0" min="0" />
           </div>
           <div>
@@ -668,7 +674,7 @@
           </div>
           <div>
             <label for="sec125_2">Sec 125(2) (old 80CCH) Agniveer [Both Regimes] (₹)</label>
-            <input type="number" id="sec125_2" value="0" min="0" />
+            <input type="number" id="sec125_2" value="0" min="0" /><label class="toggle-label"><input type="checkbox" id="agniveerVerified" /> Eligible government contribution included in gross salary</label>
           </div>
           <div>
             <label for="otherCh8">Other Chapter VIII — independently verified eligible deductions (₹)</label>
@@ -887,14 +893,20 @@
           sec124_3: num('sec124_3'),
           sec126Self: num('sec126Self'),
           sec126SelfMedExp: num('sec126SelfMedExp'),
+          sec126SelfPreventive:num('sec126SelfPreventive'),
+          selfUninsuredVerified:chk('selfUninsuredVerified'),
           sec126Parents: num('sec126Parents'),
           sec126ParentsMedExp: num('sec126ParentsMedExp'),
+          sec126ParentsPreventive:num('sec126ParentsPreventive'),
+          parentsUninsuredVerified:chk('parentsUninsuredVerified'),
           spouseSenior: chk('spouseSenior'),
           parentsSenior: chk('parentsSenior'),
           sec129: num('sec129'),
           sec133: num('sec133'),
           sec125_2: num('sec125_2'),
-          sec146: num('sec146'),
+          agniveerVerified:chk('agniveerVerified'),
+          sec146: chk('pgbpEnabled')?num('sec146'):0,
+          sec146Verified:chk('sec146Verified'),
           otherCh8: num('otherCh8')
         }
       };
@@ -1012,7 +1024,7 @@
         addRow('Surcharge Marginal Relief Allowed', -res.old.surchargeResult.marginalRelief, -res.new.surchargeResult.marginalRelief, 'sub-row');
       }
       addRow('Add: Health & Education Cess @ 4%', res.old.cess, res.new.cess);
-      addRow('Net Tax Liability (Rounded u/s 516)', res.old.finalTax, res.new.finalTax, 'final-row');
+      addRow('Income tax including cess, before credits/interest (Rounded u/s 516)', res.old.finalTax, res.new.finalTax, 'final-row');
 
       document.getElementById('compBody').innerHTML = rows.join('');
 
