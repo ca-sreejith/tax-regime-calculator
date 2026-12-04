@@ -70,3 +70,6 @@ button.theme-switch {position:relative;display:inline-block;width:60px;height:36
 .professional-link:hover {background:var(--primary-light)}
 @media(prefers-reduced-motion:reduce){button.btn:not(.secondary):enabled:hover::before {animation:none!important}.theme-slider,.theme-slider::before {transition:none!important}}
 @media print {.professional-help {display:none!important}}
+
+.income-selection-note {color:var(--muted);font-size:12px;margin:10px 0 0}
+#help-residentialStatus {white-space:pre-line;max-height:min(52vh,440px);overflow-y:auto;width:min(400px,calc(100vw - 64px));overscroll-behavior:contain}

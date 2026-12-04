@@ -35,8 +35,10 @@ export function initializeCurrencyFields() {
     el.dataset.currency='true';el.autocomplete='off';el.spellcheck=false;
     el.value=formatAmount(el.value);
     el.addEventListener('focus',()=>{if(el.value==='0')el.select();});
-    el.addEventListener('input',()=>{
+    el.addEventListener('input',event=>{
       const previous=el.value, caret=el.selectionStart;
+      // Reject malformed pasted grouping rather than silently interpreting it.
+      if(event.inputType==='insertFromPaste' && previous.includes(',') && !Number.isFinite(parseCurrency(previous))) return;
       const formatted=formatAmount(previous);
       if(formatted!==previous){
         const logical=previous.slice(0,caret??previous.length).replace(/[,₹\s]/g,'').length;
@@ -45,6 +47,14 @@ export function initializeCurrencyFields() {
         while(pos<formatted.length&&seen<logical){if(formatted[pos]!==',')seen++;pos++;}
         el.setSelectionRange(pos,pos);
       }
+    });
+    el.addEventListener('paste',event=>{
+      if(!event.clipboardData)return;
+      const pasted=event.clipboardData.getData('text');
+      if(!pasted.includes(',')||Number.isFinite(parseCurrency(pasted)))return;
+      event.preventDefault();
+      el.value=pasted;
+      el.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertFromPaste'}));
     });
     // Backspace/Delete at a grouping separator removes the adjacent digit, not
     // just a comma that would immediately be restored by formatting.

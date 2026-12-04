@@ -50,11 +50,15 @@ try{
  await change({residentialStatus:'resident',dob:'2099-01-01'});
  assert.match(await page.locator('#dobError').textContent(),/future/);
  await change({dob:'1990-01-01',salEnabled:false,osEnabled:false});
- assert.match(await page.locator('#headError').textContent(),/Select at least one/);
- await change({noIncomeConfirmed:true});
- assert.equal(await page.locator('#headError').isVisible(),false);
+ assert.equal(await page.locator('#noIncomeConfirmed').count(),0);
+ await page.locator('[data-goto="2"]').first().click();
+ assert.equal(await page.locator('#step2').isVisible(),true);
+ await page.locator('[data-goto="3"]').click();
+ assert.equal(await page.locator('#step3').isVisible(),true);
+ assert.equal(await page.locator('#oldTaxValue').textContent(),'₹0');
+ assert.equal(await page.locator('#newTaxValue').textContent(),'₹0');
+ await page.locator('[data-step="1"]').click();
  await change({salEnabled:true});
- assert.equal(await page.locator('#noIncomeConfirmed').isChecked(),false);
  assert.equal(await page.locator('#authorName').textContent(),'Sreejith S');
  assert.equal(await page.locator('#authorLinkedin').getAttribute('href'),'https://www.linkedin.com/in/casreejith/');
  const initialTheme=await page.locator('html').getAttribute('data-theme');
@@ -69,6 +73,12 @@ try{
  assert.equal(await page.locator('#salGross').evaluate(el=>el.previousElementSibling.textContent),'₹');
  await page.locator('#salGross').fill('1500000.50');
  assert.equal(await page.locator('#salGross').inputValue(),'15,00,000.50');
+ await page.locator('#salGross').evaluate(el=>{
+  const data=new DataTransfer();data.setData('text/plain','1,2,34');
+  el.dispatchEvent(new ClipboardEvent('paste',{clipboardData:data,bubbles:true,cancelable:true}));
+ });
+ assert.equal(await page.locator('#salGross').inputValue(),'1,2,34');
+ assert.equal(await page.locator('#printReport').isDisabled(),true);
  await page.locator('#salGross').fill('invalid');
  await page.locator('[data-goto="3"]').click();
  assert.equal(await page.locator('#step2').isVisible(),true);
@@ -93,8 +103,16 @@ try{
  assert.equal(await page.locator('#reportProvenance').isVisible(),true);
  assert.equal(await page.locator('#themeToggle').isVisible(),false);
  await page.emulateMedia({media:'screen'});
- await page.setViewportSize({width:375,height:812});
- assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= window.innerWidth),true);
+ for(const width of [360,375,390,412]) {
+  await page.setViewportSize({width,height:844});
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= window.innerWidth),true);
+ }
+ await page.locator('[data-step="1"]').click();
+ await page.getByRole('button',{name:'Help: Residential Status (required)',exact:true}).click();
+ assert.match(await page.locator('#help-residentialStatus').textContent(),/729 days/);
+ assert.match(await page.locator('#help-residentialStatus').textContent(),/120 days/);
+ await page.keyboard.press('Escape');
+ await page.locator('[data-step="3"]').click();
  await page.setViewportSize({width:1280,height:720});
  assert.equal(await page.locator('#computationError').textContent(),'');
  await change({salGross:1500000,hraSalary:600000,hraReceived:350000,hraRent:240000,hraCity:'pune',hraEligible:true});
