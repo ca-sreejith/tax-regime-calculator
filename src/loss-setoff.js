@@ -1,6 +1,6 @@
 // Sections 22, 109 & 110 of the Income-tax Act, 2025:
 // House Property computation, inter-head loss set-off (₹2L cap), and 8-year carry forward.
-export function computeHouseProperty(hpInput) {
+export function computeHouseProperty(hpInput, availableOldIncome = 0) {
   if (!hpInput || !hpInput.enabled) {
     return {
       oldHpIncome: 0,
@@ -14,12 +14,14 @@ export function computeHouseProperty(hpInput) {
   const { type, netAnnualRent = 0, interest = 0, selfOccupiedCap = 200000 } = hpInput;
 
   if (type === 'self') {
+    if (![30000,200000].includes(selfOccupiedCap)) throw new RangeError('Invalid self-occupied interest ceiling.');
     const allowedInterest = Math.min(selfOccupiedCap, Math.max(0, interest));
+    const absorbed = Math.min(allowedInterest, Math.max(0,availableOldIncome));
     return {
-      oldHpIncome: -allowedInterest,
+      oldHpIncome: -absorbed,
       newHpIncome: 0,
-      oldHpLossSetOff: allowedInterest,
-      oldHpLossCarryForward: 0,
+      oldHpLossSetOff: absorbed,
+      oldHpLossCarryForward: allowedInterest - absorbed,
       newHpLossCarryForward: 0
     };
   }
@@ -38,7 +40,7 @@ export function computeHouseProperty(hpInput) {
   }
 
   const totalLoss = Math.abs(netHp);
-  const oldSetOff = Math.min(200000, totalLoss);
+  const oldSetOff = Math.min(200000, totalLoss, Math.max(0, availableOldIncome));
   const oldCarryForward = totalLoss - oldSetOff;
 
   return {
@@ -46,6 +48,7 @@ export function computeHouseProperty(hpInput) {
     newHpIncome: 0,
     oldHpLossSetOff: oldSetOff,
     oldHpLossCarryForward: oldCarryForward,
-    newHpLossCarryForward: totalLoss
+    newHpLossCarryForward: 0,
+    newHpLossDisallowed: totalLoss
   };
 }
