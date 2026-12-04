@@ -128,7 +128,7 @@ function computeSingleRegime({
     if (!isNew && uncappedIncome > t[3]) thresholds.push(t[3]);
     const threshold = thresholds.reverse().find(t => totalIncome > t);
     const raw = rawSurchargeAmount(totalIncome,uncappedNormalTaxNet,cappedTaxNet,isNew,uncappedIncome).amount;
-    noReliefPossible = dividendIncome === 0 && !cgInputs.ltcg197PropUnindexed && threshold !== undefined && totalIncome - threshold >= rebateResult.taxAfterRebate + raw;
+    noReliefPossible = dividendIncome === 0 && !cgInputs.ltcg197PropUnindexed && threshold !== undefined && (threshold >= t[2] ? uncappedIncome : totalIncome) - threshold >= rebateResult.taxAfterRebate + raw;
     if (!noReliefPossible) throw new RangeError('Mixed-income surcharge near a threshold, dividends or indexed property require manual verification.');
   }
   const evaluateAtThreshold = (thresholdIncome) => {
@@ -351,6 +351,12 @@ export function runTaxComparison(input) {
   const businessNew = applyBusinessLoss(newParams);
   const bfOld = applyBroughtForwardLosses(businessOld.params,input.broughtForward?.old);
   const bfNew = applyBroughtForwardLosses(businessNew.params,input.broughtForward?.new);
+  // A deposit-interest deduction must correspond to interest included in GTI.
+  // Do not silently claim it after a loss has absorbed the eligible interest.
+  const eligibleDepositInterest = age >= 60 && isResident ? savingsInterest + fdInterest : savingsInterest;
+  if (eligibleDepositInterest > 0 && (businessOld.params.normalOsIncome < oldParams.normalOsIncome || hpResult.oldHpLossSetOff > 0)) {
+    throw new RangeError('Deposit-interest deduction with inter-head loss set-off requires verified allocation.');
+  }
   const oldResult = computeSingleRegime(bfOld.params);
   const newResult = computeSingleRegime(bfNew.params);
 
