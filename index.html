@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Income-tax Act, 2025 Computation Engine (TY 2026–27) | Sreejith.explains</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #0b393a;
+      --primary-light: #155658;
+      --accent: #c9942a;
+      --accent-bg: #fef9ec;
+      --bg: #f3f6f7;
+      --card: #ffffff;
+      --text: #162024;
+      --muted: #58676e;
+      --border: #d8e0e3;
+      --success: #0c754b;
+      --success-bg: #e9f8f0;
+      --radius: 14px;
+      --shadow: 0 10px 28px rgba(11, 57, 58, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding-bottom: 64px;
+    }
+
+    .hero {
+      background: linear-gradient(135deg, #082728 0%, #124b4d 100%);
+      color: #fff;
+      padding: 28px 20px 58px;
+      text-align: center;
+    }
+    .hero-badge {
+      display: inline-block;
+      background: rgba(201, 148, 42, 0.2);
+      border: 1px solid rgba(201, 148, 42, 0.55);
+      color: #f7d886;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      padding: 5px 13px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    .hero h1 {
+      font-size: clamp(21px, 3.8vw, 30px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 6px;
+    }
+    .hero p {
+      color: #c8dfdf;
+      font-size: 13.5px;
+      max-width: 650px;
+      margin: 0 auto;
+    }
+
+    .container {
+      max-width: 980px;
+      margin: -34px auto 0;
+      padding: 0 16px;
+    }
+    .stepper {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 15px 20px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 20px;
+      border: 1px solid var(--border);
+    }
+    .step-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .step-item.active { color: var(--primary); }
+    .step-item.done { color: var(--success); }
+    .step-num {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #e7eef0;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 13px;
+      flex-shrink: 0;
+    }
+    .step-item.active .step-num { background: var(--primary); color: #fff; }
+    .step-item.done .step-num { background: var(--success); color: #fff; }
+
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      padding: 26px;
+      margin-bottom: 20px;
+      animation: fadeIn 0.22s ease;
+    }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+    .section-title { font-size: 18px; font-weight: 700; color: var(--primary); margin-bottom: 4px; }
+    .section-sub { font-size: 13px; color: var(--muted); margin-bottom: 20px; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 15px;
+      margin-bottom: 14px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+    .field label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 600;
+      margin-bottom: 5px;
+      color: var(--text);
+    }
+    .sec-ref {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--primary-light);
+      background: #e9f3f3;
+      padding: 1px 6px;
+      border-radius: 4px;
+      margin-left: 4px;
+    }
+    .field small {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    input[type="text"], input[type="date"], input[type="number"], select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 9px;
+      font-size: 14px;
+      font-family: inherit;
+      color: var(--text);
+      background: #fff;
+      transition: border-color 0.15s;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--primary); }
+
+    .age-box {
+      background: var(--accent-bg);
+      border: 1px solid #eed391;
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin-bottom: 22px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 13.5px;
+    }
+    .age-badge {
+      background: var(--primary);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 999px;
+    }
+
+    .heads-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 12px;
+    }
+    .head-option {
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      cursor: pointer;
+      transition: all 0.15s;
+      background: #fafcfc;
+    }
+    .head-option:hover { border-color: var(--primary-light); }
+    .head-option.selected { border-color: var(--primary); background: #eef6f6; }
+    .head-option input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--primary); }
+    .head-option strong { display: block; font-size: 14px; }
+    .head-option span { font-size: 12px; color: var(--muted); }
+    .mandatory-tag {
+      font-size: 10px;
+      font-weight: 700;
+      background: #d6ebeb;
+      color: var(--primary);
+      padding: 2px 7px;
+      border-radius: 6px;
+      margin-left: 6px;
+      text-transform: uppercase;
+    }
+
+    .income-block {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 16px;
+      background: #fcfdfd;
+    }
+    .income-block h3 {
+      font-size: 15px;
+      color: var(--primary);
+      margin-bottom: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .regime-tag {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 6px;
+      background: #edf2f4;
+      color: var(--muted);
+    }
+
+    .btn-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 22px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      padding: 12px 22px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      transition: transform 0.1s, opacity 0.15s;
+    }
+    .btn:active { transform: scale(0.99); }
+    .btn-primary { background: var(--primary); color: #fff; margin-left: auto; }
+    .btn-primary:hover { background: var(--primary-light); }
+    .btn-secondary { background: #e6ecee; color: var(--text); }
+    .btn-outline { background: #fff; border: 1.5px solid var(--primary); color: var(--primary); }
+
+    .winner-banner {
+      background: var(--success-bg);
+      border: 1.5px solid #96d7b9;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+    }
+    .winner-banner h2 { font-size: 19px; color: var(--success); margin-bottom: 4px; }
+    .winner-banner p { font-size: 13px; color: #1d4b38; }
+    .savings-pill {
+      background: var(--success);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 15.5px;
+    }
+    .breakeven-bar {
+      background: #f5f8f9;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 15px;
+      font-size: 12.5px;
+      color: var(--text);
+      margin-bottom: 18px;
+    }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { background: #eef4f4; color: var(--primary); font-weight: 700; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    tr.subhead td {
+      background: #f7fafa;
+      font-weight: 700;
+      color: var(--primary);
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    tr.total-row td { font-weight: 700; background: #f2f7f7; border-top: 1.5px solid #b5c5c8; }
+    tr.grand-total td { font-weight: 800; font-size: 14.5px; background: var(--primary); color: #fff; }
+
+    .slab-notes {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+      gap: 14px;
+      margin-top: 18px;
+    }
+    .slab-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      font-size: 12.5px;
+      background: #fafcfc;
+    }
+    .slab-card h4 { color: var(--primary); margin-bottom: 8px; font-size: 13.5px; }
+    .slab-line { display: flex; justify-content: space-between; padding: 3.5px 0; border-bottom: 1px dashed #dfe6e8; }
+
+    .hidden { display: none !important; }
+    .footer-note { text-align: center; font-size: 12px; color: var(--muted); margin-top: 24px; }
+    .footer-note a { color: var(--primary); font-weight: 600; text-decoration: none; }
+
+    @media print {
+      .hero, .stepper, .btn-row, .footer-note { display: none !important; }
+      .container { margin-top: 0; max-width: 100%; }
+      .card { box-shadow: none; border: none; padding: 0; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="hero">
+    <div class="hero-badge">Income-tax Act, 2025 · Tax Year 2026–27</div>
+    <h1>Old vs. New Regime Full Tax Computation</h1>
+    <p>Complete Winman-style computation with Act 2025 sections, Chapter VIII deductions, surcharge caps, marginal relief & 4% HEC.</p>
+  </header>
+
+  <main class="container">
+    <div class="stepper">
+      <div class="step-item active" id="st1"><div class="step-num">1</div><span>Profile & Heads</span></div>
+      <div class="step-item" id="st2"><div class="step-num">2</div><span>Income & Deductions</span></div>
+      <div class="step-item" id="st3"><div class="step-num">3</div><span>Computation Sheet</span></div>
+    </div>
+
+    <!-- SCREEN 1: PROFILE & INCOME HEAD SELECTION -->
+    <section class="card" id="screen1">
+      <h2 class="section-title">Step 1: Taxpayer Profile & Applicable Income Heads</h2>
+      <p class="section-sub">Auto-computes age as of today and as on 31-Mar-2027 (Tax Year 2026–27) for senior citizen slabs.</p>
+
+      <div class="grid-3">
+        <div class="field">
+          <label for="userName">Taxpayer Name</label>
+          <input type="text" id="userName" placeholder="e.g., Sreejith S" />
+        </div>
+        <div class="field">
+          <label for="userDob">Date of Birth</label>
+          <input type="date" id="userDob" value="1995-06-15" />
+        </div>
+        <div class="field">
+          <label for="resStatus">Residential Status <span class="sec-ref">Sec 6</span></label>
+          <select id="resStatus">
+            <option value="resident">Resident & Ordinarily Resident (ROR / RNOR)</option>
+            <option value="nri">Non-Resident (NRI) — No Sec 156 Rebate</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="age-box">
+        <div>
+          <strong>Current Age (as of today):</strong> <span id="exactAgeText">—</span> &nbsp;|&nbsp;
+          <strong>Age on 31-Mar-2027 (Tax Year End):</strong> <span id="tyAgeText">—</span>
+        </div>
+        <span class="age-badge" id="slabCategoryBadge">General Citizen (&lt; 60 yrs)</span>
+      </div>
+
+      <h3 style="font-size:15px; margin-bottom:10px; color:var(--primary);">Select Applicable Heads of Income</h3>
+      <div class="heads-grid">
+        <label class="head-option selected">
+          <input type="checkbox" checked disabled />
+          <div>
+            <strong>Other Sources <span class="mandatory-tag">Mandatory</span></strong>
+            <span>Savings/FD interest, dividends, family pension (Sec 92–93)</span>
+          </div>
+        </label>
+
+        <label class="head-option selected" id="optSalary">
+          <input type="checkbox" id="chkSalary" checked onchange="toggleHeadCard(this, 'optSalary')" />
+          <div>
+            <strong>Salary / Pension <span class="sec-ref">Sec 15–19</span></strong>
+            <span>Gross salary, HRA (Sec 11), Std Ded, Employer NPS</span>
+          </div>
+        </label>
+
+        <label class="head-option" id="optHp">
+          <input type="checkbox" id="chkHp" onchange="toggleHeadCard(this, 'optHp')" />
+          <div>
+            <strong>House Property <span class="sec-ref">Sec 20–22</span></strong>
+            <span>Self-occupied loan interest or let-out rental income</span>
+          </div>
+        </label>
+
+        <label class="head-option" id="optPgbp">
+          <input type="checkbox" id="chkPgbp" onchange="toggleHeadCard(this, 'optPgbp')" />
+          <div>
+            <strong>Business / Profession <span class="sec-ref">Sec 26–58</span></strong>
+            <span>Net profit or presumptive profit u/s 58 (44AD/44ADA)</span>
+          </div>
+        </label>
+
+        <label class="head-option" id="optCg">
+          <input type="checkbox" id="chkCg" onchange="toggleHeadCard(this, 'optCg')" />
+          <div>
+            <strong>Capital Gains <span class="sec-ref">Sec 67–91</span></strong>
+            <span>Listed equity STCG (20%) & LTCG (12.5% above ₹1.25L)</span>
+          </div>
+        </label>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="goToStep(2)">Next: Enter Income & Deductions →</button>
+      </div>
+    </section>
+
+    <!-- SCREEN 2: INCOME & DEDUCTIONS INPUT -->
+    <section class="card hidden" id="screen2">
+      <h2 class="section-title">Step 2: Annual Income & Chapter VIII Deductions (TY 2026–27)</h2>
+      <p class="section-sub">All figures in ₹ for 1 Apr 2026 – 31 Mar 2027. Leave inapplicable fields as 0.</p>
+
+      <!-- Mandatory Other Sources -->
+      <div class="income-block">
+        <h3>1. Income from Other Sources <span class="sec-ref">Sec 92–93</span> <span class="regime-tag">Both Regimes</span></h3>
+        <div class="grid-2">
+          <div class="field">
+            <label for="incSavings">Savings Bank Interest (₹)</label>
+            <input type="number" id="incSavings" value="12000" min="0" />
+            <small>Eligible for Sec 153 (80TTA ₹10k / 80TTB ₹50k for seniors) in Old Regime.</small>
+          </div>
+          <div class="field">
+            <label for="incFd">FD / Post Office / Bond Interest (₹)</label>
+            <input type="number" id="incFd" value="25000" min="0" />
+            <small>Seniors get Sec 153 (80TTB) up to ₹50,000 combined with savings interest.</small>
+          </div>
+          <div class="field">
+            <label for="incDividend">Dividend Income (₹)</label>
+            <input type="number" id="incDividend" value="0" min="0" />
+            <small>Surcharge capped at 15% in both regimes.</small>
+          </div>
+          <div class="field">
+            <label for="incFamPension">Gross Family Pension Received (₹)</label>
+            <input type="number" id="incFamPension" value="0" min="0" />
+            <small>Auto-deducts lower of 1/3rd or ₹15,000 (Old) / ₹25,000 (New) u/s 93.</small>
+          </div>
+        </div>
+      </div>
+
+      <!-- Salary Block -->
+      <div class="income-block" id="blockSalary">
+        <h3>2. Income from Salary / Pension <span class="sec-ref">Sec 15–19</span> <span class="regime-tag">Std Ded Sec 19: ₹50k Old | ₹75k New</span></h3>
+        <div class="grid-2">
+          <div class="field">
+            <label for="salGross">Gross Annual Salary / Own Pension (₹)</label>
+            <input type="number" id="salGross" value="1500000" min="0" />
+          </div>
+          <div class="field">
+            <label for="salExempt">HRA & Exempt Allowances <span class="sec-ref">Sec 11 / Sch III</span> (₹)</label>
+            <input type="number" id="salExempt" value="180000" min="0" />
+            <small>Old Regime only (50% HRA now includes Bengaluru, Pune, Hyderabad & Ahmedabad).</small>
+          </div>
+          <div class="field">
+            <label for="salProfTax">Professional Tax Paid <span class="sec-ref">Sec 19</span> (₹)</label>
+            <input type="number" id="salProfTax" value="2400" min="0" max="5000" />
+            <small>Old Regime only (max ₹5,000).</small>
+          </div>
+          <div class="field">
+            <label for="ded80ccd2">Employer NPS Contribution <span class="sec-ref">Sec 124(1)/(2)</span> (₹)</label>
+            <input type="number" id="ded80ccd2" value="0" min="0" />
+            <small>Allowed in BOTH Old (10% salary) & New Regime (up to 14% salary).</small>
+          </div>
+        </div>
+      </div>
+
+      <!-- House Property Block -->
+      <div class="income-block hidden" id="blockHp">
+        <h3>3. Income from House Property <span class="sec-ref">Sec 20–22</span> <span class="regime-tag">30% Std Ded Auto-Applied</span></h3>
+        <div class="grid-3">
+          <div class="field">
+            <label for="hpType">Property Type</label>
+            <select id="hpType">
+              <option value="self">Self-Occupied Property</option>
+              <option value="letout">Let-Out (Rented) Property</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="hpRent">Annual Rent (net of Municipal Tax) (₹)</label>
+            <input type="number" id="hpRent" value="0" min="0" />
+          </div>
+          <div class="field">
+            <label for="hpInterest">Home Loan Interest <span class="sec-ref">Sec 22(1)(b)</span> (₹)</label>
+            <input type="number" id="hpInterest" value="0" min="0" />
+            <small>Self-occupied: max ₹2L loss in Old Regime; ₹0 in New Regime. Let-out loss cannot offset other heads in New Regime.</small>
+          </div>
+        </div>
+      </div>
+
+      <!-- PGBP Block -->
+      <div class="income-block hidden" id="blockPgbp">
+        <h3>4. Business / Profession (PGBP) <span class="sec-ref">Sec 26–58</span> <span class="regime-tag">Both Regimes</span></h3>
+        <div class="grid-2">
+          <div class="field">
+            <label for="pgbpNet">Net Taxable Business / Professional Profit (₹)</label>
+            <input type="number" id="pgbpNet" value="0" min="0" />
+            <small>Regular books profit or presumptive profit u/s 58 (old 44AD / 44ADA).</small>
+          </div>
+        </div>
+      </div>
+
+      <!-- Capital Gains Block -->
+      <div class="income-block hidden" id="blockCg">
+        <h3>5. Capital Gains (Special Rates) <span class="sec-ref">Sec 67–91</span> <span class="regime-tag">15% Surcharge Cap</span></h3>
+        <div class="grid-3">
+          <div class="field">
+            <label for="cgStcg">Listed Equity STCG @ 20% <span class="sec-ref">old 111A</span> (₹)</label>
+            <input type="number" id="cgStcg" value="0" min="0" />
+          </div>
+          <div class="field">
+            <label for="cgLtcgEq">Listed Equity LTCG @ 12.5% <span class="sec-ref">old 112A</span> (₹)</label>
+            <input type="number" id="cgLtcgEq" value="0" min="0" />
+            <small>First ₹1,25,000 exempt automatically.</small>
+          </div>
+          <div class="field">
+            <label for="cgLtcgOther">Other LTCG (Property/Gold/Debt) @ 12.5% <span class="sec-ref">old 112</span> (₹)</label>
+            <input type="number" id="cgLtcgOther" value="0" min="0" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Chapter VIII (Old Chapter VI-A) Deductions -->
+      <div class="income-block" style="background:#fefcf6; border-color:#ead9ab;">
+        <h3>6. Chapter VIII Deductions (Old Chapter VI-A) <span class="sec-ref">Sec 122–154</span> <span class="regime-tag" style="background:#f5e6be; color:#755308;">Old Regime (except Sec 125(2))</span></h3>
+        <div class="grid-2">
+          <div class="field">
+            <label for="ded123">Sec 123 / Sch XV (old 80C: PPF, ELSS, EPF, LIC) (₹)</label>
+            <input type="number" id="ded123" value="150000" min="0" />
+            <small>Capped at ₹1,50,000.</small>
+          </div>
+          <div class="field">
+            <label for="ded124_3">Sec 124(3) (old 80CCD(1B): Self NPS Tier-I) (₹)</label>
+            <input type="number" id="ded124_3" value="50000" min="0" />
+            <small>Additional cap of ₹50,000.</small>
+          </div>
+          <div class="field">
+            <label for="ded126Self">Sec 126 (old 80D): Health Insurance — Self/Family (₹)</label>
+            <input type="number" id="ded126Self" value="25000" min="0" />
+            <small>Auto-capped at ₹25,000 (or ₹50,000 if taxpayer is 60+).</small>
+          </div>
+          <div class="field">
+            <label for="ded126Parents">Sec 126 (old 80D): Health Insurance — Parents (₹)</label>
+            <input type="number" id="ded126Parents" value="0" min="0" />
+            <small>Enter actual premium (capped at ₹50,000 for senior parents).</small>
+          </div>
+          <div class="field">
+            <label for="ded129">Sec 129 (old 80E): Education Loan Interest (₹)</label>
+            <input type="number" id="ded129" value="0" min="0" />
+            <small>No upper monetary ceiling for up to 8 years.</small>
+          </div>
+          <div class="field">
+            <label for="ded133">Sec 133 (old 80G): Eligible Donations (Net Deductible ₹)</label>
+            <input type="number" id="ded133" value="0" min="0" />
+          </div>
+          <div class="field">
+            <label for="ded125_2">Sec 125(2) (old 80CCH): Govt Agniveer Contribution (₹)</label>
+            <input type="number" id="ded125_2" value="0" min="0" />
+            <small>Allowed in BOTH Old & New Regimes.</small>
+          </div>
+          <div class="field">
+            <label for="dedOtherCh8">Other Chapter VIII (Sec 127/128/130/134/154) (₹)</label>
+            <input type="number" id="dedOtherCh8" value="0" min="0" />
+            <small>Disability (₹75k/₹1.25L), 80DDB, 80EE/EEA, 80GG rent.</small>
+          </div>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-secondary" onclick="goToStep(1)">← Back</button>
+        <button class="btn btn-primary" onclick="calculateAndShow()">Compute Final Tax Sheet →</button>
+      </div>
+    </section>
+
+    <!-- SCREEN 3: FULL WINMAN-STYLE COMPUTATION SHEET -->
+    <section class="card hidden" id="screen3">
+      <div class="winner-banner">
+        <div>
+          <h2 id="winnerTitle">Recommended: New Tax Regime (Sec 202)</h2>
+          <p id="winnerDesc">Prepared for Taxpayer</p>
+        </div>
+        <div class="savings-pill" id="savingsBadge">Saves ₹0</div>
+      </div>
+
+      <div class="breakeven-bar" id="breakevenNote"></div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:54%;">Computation Particulars (Income-tax Act, 2025)</th>
+              <th class="num" style="width:23%;">Old Regime (₹)</th>
+              <th class="num" style="width:23%;">New Regime u/s 202 (₹)</th>
+            </tr>
+          </thead>
+          <tbody id="compBody"></tbody>
+        </table>
+      </div>
+
+      <div class="slab-notes" id="slabBreakdownArea"></div>
+
+      <div class="btn-row">
+        <button class="btn btn-secondary" onclick="goToStep(2)">← Edit Figures</button>
+        <div style="display:flex; gap:10px; margin-left:auto;">
+          <button class="btn btn-outline" onclick="window.print()">Print / Save PDF</button>
+          <button class="btn btn-primary" onclick="goToStep(1)">New Computation</button>
+        </div>
+      </div>
+    </section>
+
+    <p class="footer-note">
+      Built by <a href="https://sreejithexplains.blogspot.com" target="_blank">Sreejith.explains</a> · Updated for Tax Year 2026–27 under the Income-tax Act, 2025 (effective 1 April 2026).
+    </p>
+  </main>
+
+  <script>
+    const fmt = (n) => Math.round(n).toLocaleString('en-IN');
+    const val = (id) => Math.max(0, parseFloat(document.getElementById(id).value) || 0);
+
+    // 1. AUTO-AGE CALCULATION (TODAY & TAX YEAR END 31-MAR-2027)
+    function updateAge() {
+      const dobVal = document.getElementById('userDob').value;
+      if (!dobVal) return 30;
+      const dob = new Date(dobVal);
+      const today = new Date();
+      const tyEnd = new Date('2027-03-31');
+
+      const calcYears = (ref) => {
+        let age = ref.getFullYear() - dob.getFullYear();
+        const m = ref.getMonth() - dob.getMonth();
+        if (m < 0 || (m === 0 && ref.getDate() < dob.getDate())) age--;
+        return Math.max(0, age);
+      };
+
+      const ageToday = calcYears(today);
+      const ageTyEnd = calcYears(tyEnd);
+
+      document.getElementById('exactAgeText').textContent = `${ageToday} yrs`;
+      document.getElementById('tyAgeText').textContent = `${ageTyEnd} yrs`;
+
+      const badge = document.getElementById('slabCategoryBadge');
+      if (ageTyEnd >= 80) badge.textContent = 'Super Senior Citizen (80+ yrs)';
+      else if (ageTyEnd >= 60) badge.textContent = 'Senior Citizen (60–79 yrs)';
+      else badge.textContent = 'General Citizen (< 60 yrs)';
+      return ageTyEnd;
+    }
+
+    document.getElementById('userDob').addEventListener('change', updateAge);
+    updateAge();
+
+    function toggleHeadCard(cb, cardId) {
+      document.getElementById(cardId).classList.toggle('selected', cb.checked);
+    }
+
+    function goToStep(step) {
+      [1, 2, 3].forEach((s) => {
+        document.getElementById(`screen${s}`).classList.toggle('hidden', s !== step);
+        const st = document.getElementById(`st${s}`);
+        st.classList.remove('active', 'done');
+        if (s === step) st.classList.add('active');
+        if (s < step) st.classList.add('done');
+      });
+
+      if (step === 2) {
+        document.getElementById('blockSalary').classList.toggle('hidden', !document.getElementById('chkSalary').checked);
+        document.getElementById('blockHp').classList.toggle('hidden', !document.getElementById('chkHp').checked);
+        document.getElementById('blockPgbp').classList.toggle('hidden', !document.getElementById('chkPgbp').checked);
+        document.getElementById('blockCg').classList.toggle('hidden', !document.getElementById('chkCg').checked);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // 2. PROGRESSIVE SLAB CALCULATOR
+    function computeSlabs(income, slabs) {
+      let tax = 0;
+      let prev = 0;
+      const breakdown = [];
+      for (const s of slabs) {
+        if (income > prev) {
+          const slice = Math.min(income, s.limit) - prev;
+          const slabTax = slice * s.rate;
+          tax += slabTax;
+          breakdown.push({
+            label: s.limit === Infinity ? `Above ₹${fmt(prev)}` : `₹${fmt(prev)} – ₹${fmt(s.limit)}`,
+            rate: `${(s.rate * 100).toFixed(0)}%`,
+            tax: slabTax
+          });
+          prev = s.limit;
+        }
+      }
+      return { tax, breakdown };
+    }
+
+    // 3. EXACT SURCHARGE WITH 15% CAP ON CG/DIVIDENDS & MARGINAL RELIEF AT 50L / 1CR / 2CR / 5CR
+    function computeSurchargeWithRelief(totalIncome, normalTax, specialCapTax, dividendIncome, normalIncome, isNewRegime, oldSlabs, newSlabs) {
+      if (totalIncome <= 5000000) return { surcharge: 0, rateLabel: 'Nil (≤ ₹50L)' };
+
+      const getRate = (inc) => {
+        if (inc <= 5000000) return 0;
+        if (inc <= 10000000) return 0.10;
+        if (inc <= 20000000) return 0.15;
+        if (inc <= 50000000) return 0.25;
+        return isNewRegime ? 0.25 : 0.37; // Capped at 25% under New Regime Sec 202
+      };
+
+      // Proportionate normal tax attributable to Dividend (capped at 15% surcharge)
+      const divTax = normalIncome > 0 ? normalTax * (Math.min(dividendIncome, normalIncome) / normalIncome) : 0;
+      const otherNormalTax = Math.max(0, normalTax - divTax);
+      const capped15Tax = specialCapTax + divTax;
+
+      const calcRawSurcharge = (inc, oNormTax, capTax) => {
+        const r = getRate(inc);
+        const rCap = Math.min(r, 0.15);
+        return (oNormTax * r) + (capTax * rCap);
+      };
+
+      const rawSurcharge = calcRawSurcharge(totalIncome, otherNormalTax, capped15Tax);
+      const totalTaxBeforeSurcharge = normalTax + specialCapTax;
+
+      // Determine immediate lower threshold
+      let threshold = 5000000;
+      if (totalIncome > 50000000 && !isNewRegime) threshold = 50000000;
+      else if (totalIncome > 20000000) threshold = 20000000;
+      else if (totalIncome > 10000000) threshold = 10000000;
+
+      // Estimate tax + surcharge at threshold (reducing normal income first, then special income)
+      const excessOverThreshold = totalIncome - threshold;
+      const reduceFromNormal = Math.min(normalIncome, excessOverThreshold);
+      const remainingExcess = excessOverThreshold - reduceFromNormal;
+
+      const normIncAtThresh = Math.max(0, normalIncome - reduceFromNormal);
+      const normTaxAtThresh = computeSlabs(normIncAtThresh, isNewRegime ? newSlabs : oldSlabs).tax;
+      const specTaxAtThresh = Math.max(0, specialCapTax - (remainingExcess * 0.125));
+      const divTaxAtThresh = normIncAtThresh > 0 ? normTaxAtThresh * (Math.min(dividendIncome, normIncAtThresh) / normIncAtThresh) : 0;
+      const otherNormAtThresh = Math.max(0, normTaxAtThresh - divTaxAtThresh);
+
+      const surAtThresh = calcRawSurcharge(threshold, otherNormAtThresh, specTaxAtThresh + divTaxAtThresh);
+      const maxAllowedTotal = normTaxAtThresh + specTaxAtThresh + surAtThresh + excessOverThreshold;
+
+      const finalTaxPlusSurcharge = Math.min(totalTaxBeforeSurcharge + rawSurcharge, maxAllowedTotal);
+      const finalSurcharge = Math.max(0, finalTaxPlusSurcharge - totalTaxBeforeSurcharge);
+      const ratePct = (getRate(totalIncome) * 100).toFixed(0);
+
+      return {
+        surcharge: finalSurcharge,
+        rateLabel: finalSurcharge < rawSurcharge ? `${ratePct}% (with Marginal Relief)` : `${ratePct}%`
+      };
+    }
+
+    // 4. MASTER COMPUTATION ENGINE
+    function calculateAndShow() {
+      const name = document.getElementById('userName').value.trim() || 'Taxpayer';
+      const isResident = document.getElementById('resStatus').value === 'resident';
+      const age = updateAge();
+      const isSenior = isResident && age >= 60;
+      const isSuperSenior = isResident && age >= 80;
+
+      // 1. Salary (Sec 15-19)
+      let salOld = 0, salNew = 0;
+      if (document.getElementById('chkSalary').checked) {
+        const gross = val('salGross');
+        const hraOld = Math.min(gross, val('salExempt'));
+        const ptOld = Math.min(5000, val('salProfTax'));
+        const stdOld = Math.min(50000, Math.max(0, gross - hraOld));
+        const stdNew = Math.min(75000, gross);
+        salOld = Math.max(0, gross - hraOld - stdOld - ptOld);
+        salNew = Math.max(0, gross - stdNew);
+      }
+
+      // 2. House Property (Sec 20-22)
+      let hpOld = 0, hpNew = 0;
+      if (document.getElementById('chkHp').checked) {
+        const type = document.getElementById('hpType').value;
+        const rent = val('hpRent');
+        const interest = val('hpInterest');
+        if (type === 'self') {
+          hpOld = -Math.min(200000, interest);
+          hpNew = 0;
+        } else {
+          const netHp = (rent * 0.70) - interest;
+          hpOld = Math.max(-200000, netHp);
+          hpNew = Math.max(0, netHp); // HP loss cannot be set off against other heads u/s 202
+        }
+      }
+
+      // 3. PGBP (Sec 26-58)
+      const pgbp = document.getElementById('chkPgbp').checked ? val('pgbpNet') : 0;
+
+      // 4. Capital Gains (Sec 67-91)
+      const stcg111A = document.getElementById('chkCg').checked ? val('cgStcg') : 0;
+      const ltcg112A = document.getElementById('chkCg').checked ? val('cgLtcgEq') : 0;
+      const ltcg112 = document.getElementById('chkCg').checked ? val('cgLtcgOther') : 0;
+      const totalCg = stcg111A + ltcg112A + ltcg112;
+      const specialCgTax = (stcg111A * 0.20) + (Math.max(0, ltcg112A - 125000) * 0.125) + (ltcg112 * 0.125);
+
+      // 5. Other Sources (Sec 92-93)
+      const savings = val('incSavings');
+      const fdInt = val('incFd');
+      const dividend = val('incDividend');
+      const famPension = val('incFamPension');
+      const famPenDedOld = Math.min(15000, famPension / 3);
+      const famPenDedNew = Math.min(25000, famPension / 3);
+
+      const osOld = savings + fdInt + dividend + Math.max(0, famPension - famPenDedOld);
+      const osNew = savings + fdInt + dividend + Math.max(0, famPension - famPenDedNew);
+
+      // Gross Total Income (GTI)
+      const gtiOld = Math.max(0, salOld + hpOld + pgbp + totalCg + osOld);
+      const gtiNew = Math.max(0, salNew + hpNew + pgbp + totalCg + osNew);
+
+      // Chapter VIII Deductions (Sections 122–154)
+      const d123 = Math.min(150000, val('ded123'));
+      const d124_3 = Math.min(50000, val('ded124_3'));
+      const d124_12 = document.getElementById('chkSalary').checked ? val('ded80ccd2') : 0;
+      const d125_2 = val('ded125_2');
+      const d126Self = Math.min(isSenior ? 50000 : 25000, val('ded126Self'));
+      const d126Parents = Math.min(50000, val('ded126Parents'));
+      const d129 = val('ded129');
+      const d133 = val('ded133');
+      const d153 = isSenior ? Math.min(50000, savings + fdInt) : Math.min(10000, savings);
+      const dOther = val('dedOtherCh8');
+
+      // Chapter VIII deductions cannot reduce Special Rate Capital Gains (Sec 122)
+      const normalGtiOld = Math.max(0, gtiOld - totalCg);
+      const normalGtiNew = Math.max(0, gtiNew - totalCg);
+
+      const rawCh8Old = d123 + d124_3 + d124_12 + d125_2 + d126Self + d126Parents + d129 + d133 + d153 + dOther;
+      const allowedCh8Old = Math.min(normalGtiOld, rawCh8Old);
+      const allowedCh8New = Math.min(normalGtiNew, d124_12 + d125_2); // Only Sec 124(1)/(2) & Sec 125(2) allowed u/s 202
+
+      const normalTaxableOld = Math.max(0, normalGtiOld - allowedCh8Old);
+      const normalTaxableNew = Math.max(0, normalGtiNew - allowedCh8New);
+
+      const totalTaxableOld = normalTaxableOld + totalCg;
+      const totalTaxableNew = normalTaxableNew + totalCg;
+
+      // Slabs
+      const oldSlabs = isSuperSenior
+        ? [{ limit: 500000, rate: 0 }, { limit: 1000000, rate: 0.20 }, { limit: Infinity, rate: 0.30 }]
+        : isSenior
+        ? [{ limit: 300000, rate: 0 }, { limit: 500000, rate: 0.05 }, { limit: 1000000, rate: 0.20 }, { limit: Infinity, rate: 0.30 }]
+        : [{ limit: 250000, rate: 0 }, { limit: 500000, rate: 0.05 }, { limit: 1000000, rate: 0.20 }, { limit: Infinity, rate: 0.30 }];
+
+      const newSlabs = [
+        { limit: 400000, rate: 0 },
+        { limit: 800000, rate: 0.05 },
+        { limit: 1200000, rate: 0.10 },
+        { limit: 1600000, rate: 0.15 },
+        { limit: 2000000, rate: 0.20 },
+        { limit: 2400000, rate: 0.25 },
+        { limit: Infinity, rate: 0.30 }
+      ];
+
+      const resOld = computeSlabs(normalTaxableOld, oldSlabs);
+      const resNew = computeSlabs(normalTaxableNew, newSlabs);
+
+      // Rebate u/s 156 (old 87A) & Marginal Relief (Resident Individuals Only)
+      let rebateOld = 0;
+      if (isResident && totalTaxableOld <= 500000) {
+        rebateOld = Math.min(12500, resOld.tax);
+      }
+
+      let rebateNew = 0;
+      let marginalRelief156 = 0;
+      if (isResident) {
+        if (totalTaxableNew <= 1200000) {
+          rebateNew = Math.min(60000, resNew.tax);
+        } else if (normalTaxableNew > 1200000) {
+          const excess = normalTaxableNew - 1200000;
+          if (resNew.tax > excess) {
+            marginalRelief156 = resNew.tax - excess;
+          }
+        }
+      }
+
+      const netNormalTaxOld = Math.max(0, resOld.tax - rebateOld);
+      const netNormalTaxNew = Math.max(0, resNew.tax - rebateNew - marginalRelief156);
+
+      // Surcharge + Marginal Relief
+      const surOldObj = computeSurchargeWithRelief(totalTaxableOld, netNormalTaxOld, specialCgTax, dividend, normalTaxableOld, false, oldSlabs, newSlabs);
+      const surNewObj = computeSurchargeWithRelief(totalTaxableNew, netNormalTaxNew, specialCgTax, dividend, normalTaxableNew, true, oldSlabs, newSlabs);
+
+      const taxPlusSurOld = netNormalTaxOld + specialCgTax + surOldObj.surcharge;
+      const taxPlusSurNew = netNormalTaxNew + specialCgTax + surNewObj.surcharge;
+
+      // 4% Health & Education Cess (HEC)
+      const hecOld = taxPlusSurOld * 0.04;
+      const hecNew = taxPlusSurNew * 0.04;
+
+      const finalOld = Math.round(taxPlusSurOld + hecOld);
+      const finalNew = Math.round(taxPlusSurNew + hecNew);
+
+      // Winner Banner & Breakeven Insight
+      const diff = Math.abs(finalOld - finalNew);
+      if (finalNew < finalOld) {
+        document.getElementById('winnerTitle').textContent = `${name}, New Tax Regime (Sec 202) Saves More`;
+        document.getElementById('winnerDesc').textContent = `Lower slab rates & ₹75,000 standard deduction outperform Old Regime exemptions/deductions.`;
+        document.getElementById('savingsBadge').textContent = `Saves ₹${fmt(diff)}`;
+        document.getElementById('breakevenNote').innerHTML =
+          `<strong>Practitioner Insight:</strong> Under the Old Regime, you would need roughly <strong>₹${fmt(Math.round(diff / 0.312))}</strong> in additional Chapter VIII deductions (at the 30% + 4% HEC marginal bracket) just to break even with the New Regime.`;
+      } else if (finalOld < finalNew) {
+        document.getElementById('winnerTitle').textContent = `${name}, Old Tax Regime Saves More`;
+        document.getElementById('winnerDesc').textContent = `Your claimed exemptions & Chapter VIII deductions (₹${fmt(allowedCh8Old)}) outweigh New Regime slab cuts.`;
+        document.getElementById('savingsBadge').textContent = `Saves ₹${fmt(diff)}`;
+        document.getElementById('breakevenNote').innerHTML =
+          `<strong>Practitioner Insight:</strong> Your total exemptions & Chapter VIII deductions successfully reduce your effective tax below the default Sec 202 regime.`;
+      } else {
+        document.getElementById('winnerTitle').textContent = `${name}, Both Regimes Give Identical Tax`;
+        document.getElementById('winnerDesc').textContent = `Zero tax difference—default Sec 202 regime requires no investment proof submission.`;
+        document.getElementById('savingsBadge').textContent = `₹0 Difference`;
+        document.getElementById('breakevenNote').innerHTML =
+          `<strong>Practitioner Insight:</strong> You are right at the breakeven threshold between both regimes.`;
+      }
+
+      // Render Computation Table
+      const rows = [
+        { type: 'sub', label: 'A. Head-Wise Computation of Gross Total Income' },
+        { label: '1. Net Salary / Pension (after Sec 11 HRA & Sec 19 Std Ded)', old: salOld, nw: salNew },
+        { label: '2. Income / (Loss) from House Property (Sec 20–22)', old: hpOld, nw: hpNew },
+        { label: '3. Profits & Gains from Business / Profession (Sec 26–58)', old: pgbp, nw: pgbp },
+        { label: '4. Capital Gains — Special Rates (STCG 20% + LTCG 12.5%)', old: totalCg, nw: totalCg },
+        { label: '5. Income from Other Sources (net of Sec 93 Family Pension ded.)', old: osOld, nw: osNew },
+        { type: 'tot', label: 'Gross Total Income (GTI)', old: gtiOld, nw: gtiNew },
+
+        { type: 'sub', label: 'B. Chapter VIII Deductions (Sec 122–154)' },
+        { label: 'Less: Eligible Chapter VIII Deductions (capped at Normal GTI)', old: -allowedCh8Old, nw: -allowedCh8New },
+        { type: 'tot', label: 'Net Taxable Total Income', old: totalTaxableOld, nw: totalTaxableNew },
+
+        { type: 'sub', label: 'C. Tax, Rebate u/s 156, Surcharge & 4% HEC' },
+        { label: 'Tax on Normal Income at Applicable Slab Rates', old: resOld.tax, nw: resNew.tax },
+        { label: 'Tax on Special-Rate Capital Gains (20% / 12.5%)', old: specialCgTax, nw: specialCgTax },
+        { label: 'Less: Rebate u/s 156 (old 87A) & Sec 156 Marginal Relief', old: -rebateOld, nw: -(rebateNew + marginalRelief156) },
+        { label: `Add: Surcharge [Old: ${surOldObj.rateLabel} | New: ${surNewObj.rateLabel}]`, old: surOldObj.surcharge, nw: surNewObj.surcharge },
+        { label: 'Add: Health & Education Cess (HEC) @ 4%', old: hecOld, nw: hecNew },
+        { type: 'grand', label: 'Net Tax Payable (Rounded u/s 288B / Act 2025)', old: finalOld, nw: finalNew }
+      ];
+
+      document.getElementById('compBody').innerHTML = rows.map(r => {
+        if (r.type === 'sub') return `<tr class="subhead"><td colspan="3">${r.label}</td></tr>`;
+        const cls = r.type === 'tot' ? 'total-row' : r.type === 'grand' ? 'grand-total' : '';
+        return `<tr class="${cls}"><td>${r.label}</td><td class="num">₹${fmt(r.old)}</td><td class="num">₹${fmt(r.nw)}</td></tr>`;
+      }).join('');
+
+      const renderSlabCard = (title, list) => `
+        <div class="slab-card">
+          <h4>${title}</h4>
+          ${list.length ? list.map(s => `<div class="slab-line"><span>${s.label} (${s.rate})</span><strong>₹${fmt(s.tax)}</strong></div>`).join('') : '<div style="color:#58676e;">No normal slab tax</div>'}
+        </div>`;
+
+      document.getElementById('slabBreakdownArea').innerHTML =
+        renderSlabCard('Old Regime Slab Breakdown', resOld.breakdown) +
+        renderSlabCard('New Regime (Sec 202) Slab Breakdown', resNew.breakdown);
+
+      goToStep(3);
+    }
+  </script>
+</body>
+</html>
