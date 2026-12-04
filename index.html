@@ -491,6 +491,8 @@
             <label for="netProfit">Net Taxable Business / Profession Profit (₹)</label>
             <input type="number" id="netProfit" value="0" min="0" />
           </div>
+          <div><label for="netProfitNew">Net taxable business profit — new regime (blank = same as old)</label><input type="number" id="netProfitNew" min="0" placeholder="Enter independently computed profit if different" />
+          </div>
         </div>
         <!-- Sec 58 (old 44AD) -->
         <div id="pgbp44adInputs" class="grid-2 hidden">
@@ -499,8 +501,12 @@
             <input type="number" id="digitalTurnover" value="0" min="0" />
           </div>
           <div>
-            <label for="cashTurnover">Cash / Non-Account Payee Receipts (8% Deemed) (₹)</label>
+            <label for="cashTurnover">Total turnover / gross receipts (₹)</label>
             <input type="number" id="cashTurnover" value="0" min="0" />
+          </div>
+          <div>
+            <label for="adCashReceipts">Cash receipts incl. non-account-payee cheques/drafts (₹)</label>
+            <input type="number" id="adCashReceipts" value="0" min="0" />
           </div>
         </div>
         <!-- Sec 58 (old 44ADA) -->
@@ -508,6 +514,10 @@
           <div>
             <label for="profReceipts">Gross Professional Receipts (50% Deemed Profit) (₹)</label>
             <input type="number" id="profReceipts" value="0" min="0" />
+          </div>
+          <div>
+            <label for="adaCashReceipts">Cash receipts incl. non-account-payee cheques/drafts (₹)</label>
+            <input type="number" id="adaCashReceipts" value="0" min="0" />
           </div>
         </div>
         <!-- Sec 58 (old 44AE) -->
@@ -520,6 +530,15 @@
             <label for="heavyVehicleTonMonths">Heavy Vehicles (&gt;12T) (Gross Tons × Months @ ₹1,000)</label>
             <input type="number" id="heavyVehicleTonMonths" value="0" min="0" />
           </div>
+          <div>
+            <label for="maxVehicles">Maximum goods carriages owned at any time in tax year</label>
+            <input type="number" id="maxVehicles" value="0" min="0" max="10" />
+          </div>
+        </div>
+        <div id="presumptiveConfirm" class="grid-2 hidden">
+          <div><label for="actualProfit">Actual profit claimed (₹)</label><input type="number" id="actualProfit" value="0" min="0" /></div>
+          <div><label class="toggle-label"><input type="checkbox" id="presumptiveEligible" /> I confirm eligibility for this Section 58 scheme (including business/profession type, prior opt-out restrictions, qualifying receipts and ownership details where relevant).</label>
+          <label class="toggle-label"><input type="checkbox" id="claimLower" /> I intend to claim profit below presumptive minimum (requires regular-books review).</label></div>
         </div>
         <div class="grid-2" style="margin-top:12px;">
           <div>
@@ -689,6 +708,7 @@
 
   <script type="module">
     import { runTaxComparison } from './src/engine.js';
+    import { computePresumptiveProfit } from './src/presumptive.js';
 
     const fmt = (n) => (n === '' || n === null || n === undefined)
       ? ''
@@ -722,10 +742,16 @@
     function computeEffectivePgbpProfit() {
       if (!chk('pgbpEnabled')) return 0;
       const mode = document.getElementById('pgbpMode').value;
-      if (mode !== 'normal') {
-        throw new RangeError('Presumptive scheme eligibility is not fully verified. Select Normal and enter independently computed eligible taxable profit.');
-      }
-      return num('netProfit');
+      if (mode === 'normal') return num('netProfit');
+      return computePresumptiveProfit(presumptiveInputs(mode), document.getElementById('residentialStatus').value !== 'non-resident');
+    }
+
+    function presumptiveInputs(mode) {
+      const common = {mode, eligible:chk('presumptiveEligible'), actualProfit:num('actualProfit'),claimLower:chk('claimLower')};
+      if (mode === '44ad') return {...common,turnover:num('cashTurnover'),qualifyingDigital:num('digitalTurnover'),cashReceipts:num('adCashReceipts')};
+      if (mode === '44ada') return {...common,turnover:num('profReceipts'),cashReceipts:num('adaCashReceipts')};
+      if (mode === '44ae') return {...common,maxVehicles:num('maxVehicles'),lightVehicleMonths:num('lightVehicleMonths'),heavyVehicleTonMonths:num('heavyVehicleTonMonths')};
+      return common;
     }
 
     function computeDueDateInfo() {
@@ -783,6 +809,7 @@
       document.getElementById('pgbp44adInputs').classList.toggle('hidden', pgbpMode !== '44ad');
       document.getElementById('pgbp44adaInputs').classList.toggle('hidden', pgbpMode !== '44ada');
       document.getElementById('pgbp44aeInputs').classList.toggle('hidden', pgbpMode !== '44ae');
+      document.getElementById('presumptiveConfirm').classList.toggle('hidden', pgbpMode === 'normal');
 
       const schemeNames = {
         normal: 'Normal Business / Books',
@@ -816,7 +843,8 @@
         },
         pgbp: {
           enabled: chk('pgbpEnabled'),
-          netProfit: effectiveProfit
+          netProfit: effectiveProfit,
+          ...(document.getElementById('pgbpMode').value === 'normal' ? {mode:'normal',netProfitNew:document.getElementById('netProfitNew').value === '' ? effectiveProfit : num('netProfitNew')} : presumptiveInputs(document.getElementById('pgbpMode').value))
         },
         capitalGains: {
           enabled: chk('cgEnabled'),
@@ -869,7 +897,7 @@
     function renderComputation() {
       toggleVisibility();
       const effectiveProfit = computeEffectivePgbpProfit();
-      document.getElementById('computedPgbpBadge').textContent = `Taxable PGBP Income: ₹${fmt(effectiveProfit)}`;
+      document.getElementById('computedPgbpBadge').textContent = `Taxable PGBP Income (old or presumptive): ₹${fmt(effectiveProfit)}`;
 
       const dueInfo = computeDueDateInfo();
       document.getElementById('dueDateText').textContent = `Original ITR Due Date (Sec 263(1)(c)): ${dueInfo.displayDate}`;
@@ -913,6 +941,7 @@
         subEl.textContent = `Zero tax difference between Old Regime and New Regime (Section 202).`;
       }
 
+      if (chk('pgbpEnabled')) subEl.textContent += ' Section 202 regime-selection eligibility and filing deadlines must be verified separately.';
       const cgAmt = chk('cgEnabled')
         ? (num('stcg196') + num('ltcg198') + num('ltcg197Other') + num('otherStcg') + num('ltcg197PropUnindexed'))
         : 0;
@@ -929,11 +958,11 @@
       addRow('1. Net Income from Salaries (after Sec 19)', res.salaryBreakdown.netSalaryOld, res.salaryBreakdown.netSalaryNew);
       addRow('2. Income / (Loss) from House Property', res.hpResult.oldHpIncome, res.hpResult.newHpIncome);
       addRow('3. Profits & Gains of Business / Profession', res.businessBreakdown.old, res.businessBreakdown.new);
-      addRow('4. Capital Gains (Special Rate + Slab STCG)', cgAmt, cgAmt);
+      addRow('4. Capital Gains (before inter-head set-off)', cgAmt, cgAmt);
       addRow('5. Income from Other Sources (after family pension deduction)', osAmt + res.otherSourcesBreakdown.familyPension - res.otherSourcesBreakdown.familyPensionDedOld, osAmt + res.otherSourcesBreakdown.familyPension - res.otherSourcesBreakdown.familyPensionDedNew);
 
-      const gtiOld = res.old.grossNormalIncome + res.old.specialCgTotal;
-      const gtiNew = res.new.grossNormalIncome + res.new.specialCgTotal;
+      const gtiOld = res.old.grossTotalIncome;
+      const gtiNew = res.new.grossTotalIncome;
       addRow('Gross Total Income (GTI after loss set-off)', gtiOld, gtiNew, 'total-row');
 
       addRow('B. Chapter VIII Deductions (Sec 122–154)', '', '', 'section-row');
@@ -968,11 +997,11 @@
       document.getElementById('compBody').innerHTML = rows.join('');
 
       const cfBox = document.getElementById('carryForwardNote');
-      if (res.hpResult.oldHpLossCarryForward > 0 || res.hpResult.newHpLossCarryForward > 0) {
+      if (res.hpResult.oldHpLossCarryForward > 0 || res.hpResult.newHpLossDisallowed > 0) {
         cfBox.classList.remove('hidden');
         cfBox.innerHTML = `<strong>House Property Loss Carry Forward (Sec 110 — up to 8 Tax Years):</strong> `
           + `Old Regime unabsorbed loss to carry forward: <strong>₹${fmt(res.hpResult.oldHpLossCarryForward)}</strong> | `
-          + `New Regime unabsorbed loss to carry forward: <strong>₹${fmt(res.hpResult.newHpLossCarryForward)}</strong>.`;
+          + `New Regime disallowed loss (no carry-forward): <strong>₹${fmt(res.hpResult.newHpLossDisallowed || 0)}</strong>.`;
       } else {
         cfBox.classList.add('hidden');
       }
