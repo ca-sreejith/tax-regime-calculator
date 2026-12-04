@@ -3,6 +3,7 @@
 // special-rate capital gains, Sec 156 rebate, surcharge marginal relief, and exact breakeven.
 
 import { roundSec516 } from './rounding.js';
+import { netCapitalLosses, netOrdinaryBusinessLoss } from './current-losses.js';
 import { computePresumptiveProfit } from './presumptive.js';
 import { getStatutoryAge, getOldRegimeSlabs, getNewRegimeSlabs, computeProgressiveTax } from './tax-slabs.js';
 import { computeHouseProperty } from './loss-setoff.js';
@@ -52,7 +53,7 @@ function computeSingleRegime({
   const totalIncome = roundSec516(unroundedTotalIncome);
 
   // Keep taxable buckets reconciled with Section 516 rounded total.
-  if (totalIncome < specialCgTotal) {
+  if (totalIncome < specialCgTotal || (grossNormalIncome === allowedCh8 && specialCgTotal > 0 && totalIncome !== specialCgTotal)) {
     const active = cgKeys.filter(k => cgInputs[k] > 0);
     if (active.length !== 1 || active[0] === 'ltcg197PropUnindexed') throw new RangeError('Rounding across special-rate buckets requires manual allocation.');
     cgInputs[active[0]] -= specialCgTotal - totalIncome;
@@ -210,7 +211,8 @@ export function runTaxComparison(input) {
     const group = input[key] || {};
     if (key !== 'deductions' && !group.enabled) continue;
     for (const [field,value] of Object.entries(group)) {
-      if (typeof value === 'number' && (!Number.isFinite(value) || value < 0 || value > Number.MAX_SAFE_INTEGER)) {
+      const signed = (key === 'pgbp' && ['netProfit','netProfitNew'].includes(field)) || (key === 'capitalGains' && ['otherStcg','stcg196','ltcg198','ltcg197Other'].includes(field));
+      if (typeof value === 'number' && (!Number.isFinite(value) || (!signed && value < 0) || Math.abs(value) > Number.MAX_SAFE_INTEGER)) {
         throw new RangeError(field + ': negative, non-finite or oversized amounts are unsupported. Loss cases require separate verification.');
       }
     }
@@ -250,7 +252,9 @@ export function runTaxComparison(input) {
     ltcg197PropUnindexed: cg.ltcg197PropUnindexed || 0,
     ltcg197PropIndexed: cg.ltcg197PropIndexed ?? null
   } : { stcg196: 0, ltcg198: 0, ltcg197Other: 0, ltcg197PropUnindexed: 0, ltcg197PropIndexed: 0 };
-  const otherStcg = cg.enabled ? Math.max(0, cg.otherStcg || 0) : 0;
+  const capitalLosses = netCapitalLosses({...cgInputs,otherStcg:cg.enabled ? (cg.otherStcg || 0) : 0});
+  const otherStcg = capitalLosses.buckets.otherStcg;
+  for (const key of ['stcg196','ltcg198','ltcg197Other','ltcg197PropUnindexed']) cgInputs[key] = capitalLosses.buckets[key];
 
   // Head 5: Other Sources (Savings, Deposits, Dividend, Other)
   const os = input.otherSources || {};
@@ -264,7 +268,7 @@ export function runTaxComparison(input) {
   const normalOsIncome = savingsInterest + fdInterest + otherOs;
   if (!isResident && dividendIncome > 0) throw new RangeError('Non-resident dividend rates and treaty relief are not supported.');
   if (sal.enabled && ((sal.npsEligibleSalary || 0) > grossSalary || (sal.employerNps || 0) > grossSalary || (sal.oldRegimeExemption || 0) > grossSalary)) throw new RangeError('Salary exemption, employer NPS and eligible salary must not exceed gross salary.');
-  const totalOtherOld = netSalaryOld + netPgbp + normalOsIncome + familyPension - familyPensionDedOld + dividendIncome + otherStcg +
+  const totalOtherOld = netSalaryOld + Math.max(0,netPgbp) + normalOsIncome + familyPension - familyPensionDedOld + dividendIncome + otherStcg +
     ['stcg196','ltcg198','ltcg197Other','ltcg197PropUnindexed'].reduce((sum,k)=>sum+cgInputs[k],0);
   hpResult = computeHouseProperty(input.houseProperty, totalOtherOld);
 
@@ -306,8 +310,19 @@ export function runTaxComparison(input) {
     ch8DeductionRaw: deductions.totalNewRaw
   };
 
-  const oldResult = computeSingleRegime(oldParams);
-  const newResult = computeSingleRegime(newParams);
+  // Apply ordinary business losses only to eligible non-salary income.
+  function applyBusinessLoss(params) {
+    const result = netOrdinaryBusinessLoss({profit:params.pgbpIncome,hpIncome:params.hpIncome,normalOsIncome:params.normalOsIncome,dividendIncome:params.dividendIncome,otherStcg:params.otherStcg,cgInputs:params.cgInputs});
+    const b = result.buckets;
+    const adjusted = {...params,pgbpIncome:result.profit,hpIncome:b.hpIncome,normalOsIncome:b.normalOsIncome,dividendIncome:b.dividendIncome,otherStcg:b.otherStcg,cgInputs:{...params.cgInputs}};
+    for (const k of ['stcg196','ltcg198','ltcg197Other','ltcg197PropUnindexed']) adjusted.cgInputs[k] = b[k];
+    return {params:adjusted,carryForward:result.carryForward,setOff:result.setOff};
+  }
+  if (input.houseProperty?.enabled && netPgbp < 0 && (hpResult.oldHpLossSetOff > 0 || hpResult.oldHpLossCarryForward > 0)) throw new RangeError('Concurrent house property and business losses require separate verification.');
+  const businessOld = applyBusinessLoss(oldParams);
+  const businessNew = applyBusinessLoss(newParams);
+  const oldResult = computeSingleRegime(businessOld.params);
+  const newResult = computeSingleRegime(businessNew.params);
 
   const taxDiff = oldResult.finalTax - newResult.finalTax;
   const recommendedRegime = taxDiff < 0 ? 'old' : (taxDiff > 0 ? 'new' : 'tie');
@@ -318,7 +333,7 @@ export function runTaxComparison(input) {
   let breakevenPossible = true;
   // A hypothetical deduction changes allocation in complex cases. Omit the
   // breakeven rather than assert a legally or mathematically unverified figure.
-  if (oldResult.finalTax > newResult.finalTax && (cg.enabled || dividendIncome > 0 || hpResult.oldHpIncome < 0)) {
+  if (oldResult.finalTax > newResult.finalTax && (cg.enabled || dividendIncome > 0 || hpResult.oldHpIncome < 0 || netPgbp < 0 || netPgbpNew < 0)) {
     breakevenPossible = null;
     additionalDeductionNeeded = null;
   } else if (oldResult.finalTax > newResult.finalTax) {
@@ -334,6 +349,8 @@ export function runTaxComparison(input) {
 
   return {
     meta: { isResident, age, taxYear: '2026-27' },
+    capitalLosses,
+    businessLosses: {oldCarryForward:businessOld.carryForward,newCarryForward:businessNew.carryForward,oldSetOff:businessOld.setOff,newSetOff:businessNew.setOff},
     businessBreakdown: { old: netPgbp, new: netPgbpNew },
     salaryBreakdown: { grossSalary, exemptionOld, stdDedOld, stdDedNew, entAllowanceOld, profTaxOld, netSalaryOld, netSalaryNew },
     otherSourcesBreakdown: { familyPension, familyPensionDedOld, familyPensionDedNew },
