@@ -78,6 +78,6 @@ const cases = [
   ,['HRA rent minus 10 percent binding',()=>assert.equal(computeHraExemption([{salary:600000,hra:350000,rent:240000,city:'pune',eligible:true}]),180000)]
   ,['HRA no exemption when rent below 10 percent',()=>assert.equal(computeHraExemption([{salary:600000,hra:350000,rent:50000,city:'delhi',eligible:true}]),0)]
   ,['HRA integrated in salary',()=>assert.equal(tax(salary(1500000,{hraPeriods:[{salary:600000,hra:350000,rent:240000,city:'pune',eligible:true}]}),'old'),201240)]
-  ,['HRA eligibility confirmation required',()=>assert.throws(()=>computeHraExemption([{salary:600000,hra:350000,rent:240000,city:'pune'}])))]
+  ,['HRA eligibility confirmation required',()=>assert.throws(()=>computeHraExemption([{salary:600000,hra:350000,rent:240000,city:'pune'}]))]
 ];
 for (const [name,fn] of cases) test(name,fn);
