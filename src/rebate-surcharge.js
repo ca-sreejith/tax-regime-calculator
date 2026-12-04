@@ -1,3 +1,4 @@
+import { TY2026 } from './rules/ty-2026-27.js';
 // Section 156 Rebate & Marginal Relief + Bucket-by-Bucket Surcharge & Marginal Relief
 // (Income-tax Act, 2025 — Tax Year 2026–27)
 
@@ -15,10 +16,10 @@ export function computeRebateSec156({
   }
 
   if (regime === 'old') {
-    if (totalIncome <= 500000) {
+    if (totalIncome <= TY2026.old.rebateIncome) {
       // Sec 198(7): Rebate u/s 156 is not available against Sec 198 LTCG tax
       const eligibleTax = Math.max(0, normalTax + (specialCgTax - tax198));
-      const rebate = Math.min(12500, eligibleTax);
+      const rebate = Math.min(TY2026.old.rebateMax, eligibleTax);
       return {
         rebate,
         marginalRelief156: 0,
@@ -29,8 +30,8 @@ export function computeRebateSec156({
   }
 
   // New Regime (Section 202): Rebate u/s 156 up to ₹60,000 on normal tax (excluding special CG tax)
-  if (totalIncome <= 1200000) {
-    const rebate = Math.min(60000, normalTax);
+  if (totalIncome <= TY2026.new.rebateIncome) {
+    const rebate = Math.min(TY2026.new.rebateMax, normalTax);
     return {
       rebate,
       marginalRelief156: 0,
@@ -39,7 +40,7 @@ export function computeRebateSec156({
   }
 
   // Section 156 Marginal Relief above ₹12,00,000 (on normal income tax portion)
-  const excessIncome = totalIncome - 1200000;
+  const excessIncome = totalIncome - TY2026.new.rebateIncome;
   const totalTax = normalTax + specialCgTax;
   const marginalRelief156 = Math.min(normalTax, Math.max(0, totalTax - excessIncome));
   if (marginalRelief156 > 0) {
