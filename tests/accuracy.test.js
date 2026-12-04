@@ -5,6 +5,7 @@ import {computePresumptiveProfit} from '../src/presumptive.js';
 import {roundSec516} from '../src/rounding.js';
 import {getStatutoryAge,computeProgressiveTax,getNewRegimeSlabs,getOldRegimeSlabs} from '../src/tax-slabs.js';
 import {getTaxRules} from '../src/rules/ty-2026-27.js';
+import {computeHraExemption} from '../src/hra.js';
 const calc = input => runTaxComparison({age:30,residentialStatus:'resident',...input});
 const income = (other,extra={}) => ({otherSources:{enabled:true,other},...extra});
 const salary = (gross,extra={}) => ({salary:{enabled:true,gross,...extra}});
@@ -72,5 +73,11 @@ const cases = [
   ,['string numeric input rejected',()=>assert.throws(()=>calc(salary('1500000')))]
   ,['head reconciliation across ordinary business loss',()=>{const r=calc({...salary(1500000),otherSources:{enabled:true,other:50000},pgbp:{enabled:true,netProfit:-200000}});assert.equal(Object.values(r.old.headBreakdown).reduce((a,b)=>a+b,0),r.old.grossTotalIncome)}]
   ,['head reconciliation across property and special gains',()=>{const r=calc({...gain('stcg196',800000),houseProperty:{enabled:true,type:'self',interest:200000}});assert.equal(Object.values(r.old.headBreakdown).reduce((a,b)=>a+b,0),r.old.grossTotalIncome)}]
+  ,['HRA Bengaluru 50 percent city',()=>assert.equal(computeHraExemption([{salary:600000,hra:350000,rent:420000,city:'bengaluru',eligible:true}]),300000)]
+  ,['HRA other city 40 percent',()=>assert.equal(computeHraExemption([{salary:600000,hra:350000,rent:420000,city:'other',eligible:true}]),240000)]
+  ,['HRA rent minus 10 percent binding',()=>assert.equal(computeHraExemption([{salary:600000,hra:350000,rent:240000,city:'pune',eligible:true}]),180000)]
+  ,['HRA no exemption when rent below 10 percent',()=>assert.equal(computeHraExemption([{salary:600000,hra:350000,rent:50000,city:'delhi',eligible:true}]),0)]
+  ,['HRA integrated in salary',()=>assert.equal(tax(salary(1500000,{hraPeriods:[{salary:600000,hra:350000,rent:240000,city:'pune',eligible:true}]}),'old'),201240)]
+  ,['HRA eligibility confirmation required',()=>assert.throws(()=>computeHraExemption([{salary:600000,hra:350000,rent:240000,city:'pune'}])))]
 ];
 for (const [name,fn] of cases) test(name,fn);
