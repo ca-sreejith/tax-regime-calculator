@@ -380,7 +380,7 @@
             <label for="employerType">Type of Employment (For Salary &amp; NPS Cap)</label>
             <select id="employerType">
               <option value="private" selected>Private / Other (10% Old / 14% New NPS)</option>
-              <option value="govt">Central / State Govt (14% Both NPS + Ent. Allow.)</option>
+              <option value="govt">Central / State Govt (14% Both NPS)</option>
             </select>
           </div>
           <div id="pgbpModeWrap" class="hidden">
@@ -425,12 +425,12 @@
         </div>
         <div class="grid-2">
           <div>
-            <label for="salGross">Gross Salary &amp; Allowances (₹)</label>
-            <input type="number" id="salGross" value="1500000" min="0" />
+            <label for="salGross">Gross taxable salary &amp; allowances before old-only exemptions and deductions (include employer NPS) (₹)</label>
+            <input type="number" id="salGross" value="0" min="0" />
           </div>
           <div>
             <label for="npsEligibleSalary">Basic + DA for Employer NPS (₹)</label>
-            <input type="number" id="npsEligibleSalary" value="750000" min="0" />
+            <input type="number" id="npsEligibleSalary" value="0" min="0" />
           </div>
           <div>
             <label for="employerNps">Employer NPS Contribution u/s 124(1)/(2) (₹)</label>
@@ -438,11 +438,12 @@
           </div>
           <div>
             <label for="profTax">Professional Tax u/s 19(1)(c) (₹)</label>
-            <input type="number" id="profTax" value="2400" min="0" />
+            <input type="number" id="profTax" value="0" min="0" />
           </div>
-          <div id="entAllowanceWrap" class="hidden">
-            <label for="entAllowance">Govt Entertainment Allowance u/s 19(1)(b) (₹)</label>
-            <input type="number" id="entAllowance" value="0" min="0" />
+          <div>
+            <label for="oldRegimeExemption">Eligible old-regime-only salary exemptions (HRA/LTA etc.) (₹)</label>
+            <input type="number" id="oldRegimeExemption" value="0" min="0" />
+            <small>Enter the eligible exemption after applying statutory conditions, not gross allowance. Include allowances in gross salary before deducting here.</small>
           </div>
         </div>
       </div>
@@ -559,7 +560,8 @@
           </div>
           <div>
             <label for="ltcg197PropIndexed">Pre-23-Jul-2024 Land/Bldg LTCG (Indexed) (₹)</label>
-            <input type="number" id="ltcg197PropIndexed" value="0" min="0" />
+            <input type="number" id="ltcg197PropIndexed" min="0" placeholder="Optional: enter verified indexed gain" />
+            <small>Blank means no indexation comparison. Enter zero only if independently verified.</small>
           </div>
         </div>
       </div>
@@ -583,8 +585,13 @@
             <input type="number" id="dividend" value="0" min="0" />
           </div>
           <div>
-            <label for="otherOs">Bond Interest &amp; Other Taxable Income (₹)</label>
+            <label for="otherOs">Bond Interest &amp; Other Normal Slab-Rate Income (₹)</label>
             <input type="number" id="otherOs" value="0" min="0" />
+          </div>
+          <div>
+            <label for="familyPension">Gross Family Pension (₹)</label>
+            <input type="number" id="familyPension" value="0" min="0" />
+            <small>Section 93: one-third, capped at ₹15,000 old / ₹25,000 new.</small>
           </div>
         </div>
       </div>
@@ -597,7 +604,7 @@
         <div class="grid-2">
           <div>
             <label for="sec123">Sec 123 / Sch XV (old 80C) [Max ₹1.5L] (₹)</label>
-            <input type="number" id="sec123" value="150000" min="0" />
+            <input type="number" id="sec123" value="0" min="0" />
           </div>
           <div>
             <label for="sec124_3">Sec 124(3) (old 80CCD(1B) Self NPS) [Max ₹50k] (₹)</label>
@@ -605,7 +612,7 @@
           </div>
           <div>
             <label for="sec126Self">Sec 126 Self/Family Health Ins. (₹)</label>
-            <input type="number" id="sec126Self" value="25000" min="0" />
+            <input type="number" id="sec126Self" value="0" min="0" />
           </div>
           <div>
             <label for="sec126SelfMedExp">Sec 126 Self/Spouse Senior Uninsured Med. (₹)</label>
@@ -761,7 +768,6 @@
 
       // Govt entertainment allowance toggle
       const isGovt = document.getElementById('employerType').value === 'govt';
-      document.getElementById('entAllowanceWrap').classList.toggle('hidden', !isGovt);
       document.getElementById('salModeTag').textContent = isGovt ? 'Central / State Govt' : 'Private / Other';
 
       // House Property toggle
@@ -797,7 +803,7 @@
           npsEligibleSalary: num('npsEligibleSalary'),
           employerNps: num('employerNps'),
           professionalTax: num('profTax'),
-          entertainmentAllowance: num('entAllowance')
+          oldRegimeExemption: num('oldRegimeExemption')
         },
         houseProperty: {
           enabled: chk('hpEnabled'),
@@ -817,14 +823,15 @@
           ltcg197Other: num('ltcg197Other'),
           otherStcg: num('otherStcg'),
           ltcg197PropUnindexed: num('ltcg197PropUnindexed'),
-          ltcg197PropIndexed: num('ltcg197PropIndexed')
+          ltcg197PropIndexed: document.getElementById('ltcg197PropIndexed').value === '' ? null : num('ltcg197PropIndexed')
         },
         otherSources: {
           enabled: chk('osEnabled'),
           savingsInterest: num('savingsInterest'),
           fdInterest: num('fdInterest'),
           dividend: num('dividend'),
-          other: num('otherOs')
+          other: num('otherOs'),
+          familyPension: num('familyPension')
         },
         deductions: {
           sec123: num('sec123'),
@@ -863,10 +870,12 @@
 
       const assesseeName = document.getElementById('taxpayerName').value.trim() || 'Individual Taxpayer';
       document.getElementById('pdfAssesseeHeader').innerHTML = `
-        <div><strong>Assessee:</strong> ${assesseeName}</div>
+        <div><strong>Assessee:</strong> <span id="pdfAssesseeName"></span></div>
         <div><strong>Status &amp; Age:</strong> ${res.meta.isResident ? 'Resident' : 'Non-Resident'} (${res.meta.age} yrs)</div>
         <div><strong>Due Date u/s 263(1)(c):</strong> ${dueInfo.displayDate}</div>
       `;
+
+      document.getElementById('pdfAssesseeName').textContent = assesseeName;
 
       const titleEl = document.getElementById('verdictTitle');
       const subEl = document.getElementById('verdictSubtitle');
@@ -904,7 +913,7 @@
       addRow('2. Income / (Loss) from House Property', res.hpResult.oldHpIncome, res.hpResult.newHpIncome);
       addRow('3. Profits & Gains of Business / Profession', effectiveProfit, effectiveProfit);
       addRow('4. Capital Gains (Special Rate + Slab STCG)', cgAmt, cgAmt);
-      addRow('5. Income from Other Sources', osAmt, osAmt);
+      addRow('5. Income from Other Sources (after family pension deduction)', osAmt + res.otherSourcesBreakdown.familyPension - res.otherSourcesBreakdown.familyPensionDedOld, osAmt + res.otherSourcesBreakdown.familyPension - res.otherSourcesBreakdown.familyPensionDedNew);
 
       const gtiOld = res.old.grossNormalIncome + res.old.specialCgTotal;
       const gtiNew = res.new.grossNormalIncome + res.new.specialCgTotal;
