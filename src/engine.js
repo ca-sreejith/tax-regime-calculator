@@ -170,16 +170,15 @@ export function runTaxComparison(input) {
   // Head 1: Salaries (Sec 19 deductions)
   const sal = input.salary || {};
   const grossSalary = sal.enabled ? Math.max(0, sal.gross || 0) : 0;
-  const stdDedOld = sal.enabled ? Math.min(50000, grossSalary) : 0;
+  // User supplies the legally eligible old-regime-only exemption, not gross HRA.
+  const exemptionOld = sal.enabled ? Math.min(grossSalary, Math.max(0, sal.oldRegimeExemption || 0)) : 0;
+  const stdDedOld = sal.enabled ? Math.min(50000, grossSalary - exemptionOld) : 0;
   const stdDedNew = sal.enabled ? Math.min(75000, grossSalary) : 0;
-
-  const isGovt = sal.employerType === 'govt';
-  const entAllowanceOld = (sal.enabled && isGovt)
-    ? Math.min(5000, grossSalary * 0.20, Math.max(0, sal.entertainmentAllowance || 0))
-    : 0;
+  // Entertainment allowance deduction is not included in Section 19 for TY 2026-27.
+  const entAllowanceOld = 0;
   const profTaxOld = sal.enabled ? Math.min(2500, Math.max(0, sal.professionalTax || 0)) : 0;
 
-  const netSalaryOld = Math.max(0, grossSalary - stdDedOld - entAllowanceOld - profTaxOld);
+  const netSalaryOld = Math.max(0, grossSalary - exemptionOld - stdDedOld - profTaxOld);
   const netSalaryNew = Math.max(0, grossSalary - stdDedNew);
 
   // Head 2: House Property (Sec 22, 109, 110)
@@ -196,7 +195,7 @@ export function runTaxComparison(input) {
     ltcg198: cg.ltcg198 || 0,
     ltcg197Other: cg.ltcg197Other || 0,
     ltcg197PropUnindexed: cg.ltcg197PropUnindexed || 0,
-    ltcg197PropIndexed: cg.ltcg197PropIndexed || 0
+    ltcg197PropIndexed: cg.ltcg197PropIndexed ?? null
   } : { stcg196: 0, ltcg198: 0, ltcg197Other: 0, ltcg197PropUnindexed: 0, ltcg197PropIndexed: 0 };
   const otherStcg = cg.enabled ? Math.max(0, cg.otherStcg || 0) : 0;
 
@@ -206,6 +205,9 @@ export function runTaxComparison(input) {
   const fdInterest = os.enabled ? Math.max(0, os.fdInterest || 0) : 0;
   const dividendIncome = os.enabled ? Math.max(0, os.dividend || 0) : 0;
   const otherOs = os.enabled ? Math.max(0, os.other || 0) : 0;
+  const familyPension = os.enabled ? Math.max(0, os.familyPension || 0) : 0;
+  const familyPensionDedOld = Math.min(familyPension / 3, 15000);
+  const familyPensionDedNew = Math.min(familyPension / 3, 25000);
   const normalOsIncome = savingsInterest + fdInterest + otherOs;
 
   // Chapter VIII Deductions (Sec 122–154)
@@ -225,7 +227,7 @@ export function runTaxComparison(input) {
     netSalary: netSalaryOld,
     hpIncome: hpResult.oldHpIncome,
     pgbpIncome: netPgbp,
-    normalOsIncome,
+    normalOsIncome: normalOsIncome + familyPension - familyPensionDedOld,
     dividendIncome,
     otherStcg,
     cgInputs,
@@ -239,7 +241,7 @@ export function runTaxComparison(input) {
     netSalary: netSalaryNew,
     hpIncome: hpResult.newHpIncome,
     pgbpIncome: netPgbp,
-    normalOsIncome,
+    normalOsIncome: normalOsIncome + familyPension - familyPensionDedNew,
     dividendIncome,
     otherStcg,
     cgInputs,
@@ -269,7 +271,8 @@ export function runTaxComparison(input) {
 
   return {
     meta: { isResident, age, taxYear: '2026-27', assessmentYear: '2027-28' },
-    salaryBreakdown: { grossSalary, stdDedOld, stdDedNew, entAllowanceOld, profTaxOld, netSalaryOld, netSalaryNew },
+    salaryBreakdown: { grossSalary, exemptionOld, stdDedOld, stdDedNew, entAllowanceOld, profTaxOld, netSalaryOld, netSalaryNew },
+    otherSourcesBreakdown: { familyPension, familyPensionDedOld, familyPensionDedNew },
     hpResult,
     deductions,
     old: oldResult,
