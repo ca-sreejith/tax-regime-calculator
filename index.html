@@ -443,13 +443,24 @@
             <input type="number" id="profTax" value="0" min="0" />
           </div>
           <div>
-            <label for="oldRegimeExemption">Eligible old-regime-only salary exemptions (HRA/LTA etc.) (₹)</label>
+            <label for="oldRegimeExemption">Other eligible old-regime-only salary exemptions (exclude HRA calculated below) (₹)</label>
             <input type="number" id="oldRegimeExemption" value="0" min="0" />
-            <small>Enter the eligible exemption after applying statutory conditions, not gross allowance. Include allowances in gross salary before deducting here.</small>
+            <small>Enter independently verified eligible exemptions. If not using the HRA calculator below, include verified HRA here; never enter it twice.</small>
           </div>
         </div>
       </div>
 
+      <details id="hraPanel" class="panel">
+        <summary>HRA exemption under Rule 279 (old regime only)</summary>
+        <p>Enter totals for a period with consistent salary, HRA and rent conditions. For multiple periods or cities, calculate each separately and enter the verified aggregate in the other salary exemption input instead.</p>
+        <div class="grid-2">
+          <div><label for="hraSalary">Eligible HRA salary (basic, qualifying DA and eligible commission) (₹)</label><input id="hraSalary" type="number" min="0" value="0" /></div>
+          <div><label for="hraReceived">HRA received during rented occupation (₹)</label><input id="hraReceived" type="number" min="0" value="0" /></div>
+          <div><label for="hraRent">Actual eligible rent paid (₹)</label><input id="hraRent" type="number" min="0" value="0" /></div>
+          <div><label for="hraCity">Accommodation city</label><select id="hraCity"><option value="other">Other eligible location (40%)</option><option value="mumbai">Mumbai (50%)</option><option value="kolkata">Kolkata (50%)</option><option value="delhi">Delhi (50%)</option><option value="chennai">Chennai (50%)</option><option value="hyderabad">Hyderabad (50%)</option><option value="pune">Pune (50%)</option><option value="ahmedabad">Ahmedabad (50%)</option><option value="bengaluru">Bengaluru (50%)</option></select></div>
+          <div><label class="toggle-label"><input id="hraEligible" type="checkbox" /> Actual rented occupation and Rule 279 conditions verified</label></div>
+        </div>
+      </details>
       <!-- Head 2: House Property -->
       <div id="hpPanel" class="panel hidden">
         <div class="panel-header">
@@ -790,6 +801,7 @@
 
       // Step 2 panels based on Step 1 selections
       document.getElementById('salPanel').classList.toggle('hidden', !salOn);
+      document.getElementById('hraPanel').classList.toggle('hidden', !salOn);
       document.getElementById('hpPanel').classList.toggle('hidden', !chk('hpEnabled'));
       document.getElementById('pgbpPanel').classList.toggle('hidden', !pgbpOn);
       document.getElementById('cgPanel').classList.toggle('hidden', !chk('cgEnabled'));
@@ -833,7 +845,8 @@
           npsEligibleSalary: num('npsEligibleSalary'),
           employerNps: num('employerNps'),
           professionalTax: num('profTax'),
-          oldRegimeExemption: num('oldRegimeExemption')
+          oldRegimeExemption: num('oldRegimeExemption'),
+          hraPeriods: (num('hraReceived')>0 || num('hraRent')>0) ? [{salary:num('hraSalary'),hra:num('hraReceived'),rent:num('hraRent'),city:document.getElementById('hraCity').value,eligible:chk('hraEligible')}] : []
         },
         houseProperty: {
           enabled: chk('hpEnabled'),
