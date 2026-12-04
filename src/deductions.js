@@ -23,8 +23,8 @@ export function computeDeductions(params) {
   const eligibleNpsSalary = Math.max(0, salaryInputs.npsEligibleSalary || 0);
   const actualEmployerNps = Math.max(0, salaryInputs.employerNps || 0);
   const empType = salaryInputs.employerType || 'private'; // 'govt' | 'private'
-  const oldNpsCap = empType === 'govt' ? eligibleNpsSalary * 0.14 : eligibleNpsSalary * 0.10;
-  const newNpsCap = eligibleNpsSalary * 0.14;
+  const oldNpsCap = empType === 'govt' ? eligibleNpsSalary * TY2026.salary.npsGovernmentOld : eligibleNpsSalary * TY2026.salary.npsPrivateOld;
+  const newNpsCap = eligibleNpsSalary * TY2026.salary.npsNew;
   const sec124_old = Math.min(actualEmployerNps, oldNpsCap);
   const sec124_new = Math.min(actualEmployerNps, newNpsCap);
 
@@ -43,7 +43,7 @@ export function computeDeductions(params) {
   if ((ch8Inputs.sec126ParentsMedExp || 0)>0 && ch8Inputs.parentsUninsuredVerified!==true) throw new RangeError('Verify uninsured senior parent medical expenditure and eligible non-cash payment.');
   const selfBase = Math.min(selfCap, Math.max(0, selfEligible));
   const parentsBase = Math.min(parentsCap, Math.max(0, parentsEligible));
-  const preventive = Math.min(5000, Math.min(selfCap-selfBase,ch8Inputs.sec126SelfPreventive||0)+Math.min(parentsCap-parentsBase,ch8Inputs.sec126ParentsPreventive||0));
+  const preventive = Math.min(TY2026.preventiveHealthMax, Math.min(selfCap-selfBase,ch8Inputs.sec126SelfPreventive||0)+Math.min(parentsCap-parentsBase,ch8Inputs.sec126ParentsPreventive||0));
   const sec126 = selfBase + parentsBase + preventive;
 
   // 6. Sec 129 (old 80E), Sec 133 (old 80G), Sec 146 (old 80JJAA - allowed in BOTH if eligible)
