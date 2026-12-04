@@ -12,7 +12,7 @@ export function computeHouseProperty(hpInput, availableOldIncome = 0) {
     };
   }
 
-  const { type, netAnnualRent = 0, interest = 0, selfOccupiedCap = 200000 } = hpInput;
+  const { type, netAnnualRent = 0, interest = 0, selfOccupiedCap = TY2026.house.selfLimits[1] } = hpInput;
 
   if (type === 'self') {
     if (!TY2026.house.selfLimits.includes(selfOccupiedCap)) throw new RangeError('Invalid self-occupied interest ceiling.');
