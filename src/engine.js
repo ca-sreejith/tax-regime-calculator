@@ -4,6 +4,7 @@ import { TY2026, getTaxRules } from './rules/ty-2026-27.js';
 // special-rate capital gains, Sec 156 rebate, surcharge marginal relief, and exact breakeven.
 
 import { roundSec516 } from './rounding.js';
+import { computeHraExemption } from './hra.js';
 import { applyBroughtForwardLosses } from './brought-forward.js';
 import { netCapitalLosses, netOrdinaryBusinessLoss } from './current-losses.js';
 import { computePresumptiveProfit } from './presumptive.js';
@@ -229,7 +230,10 @@ export function runTaxComparison(input) {
   const sal = input.salary || {};
   const grossSalary = sal.enabled ? Math.max(0, sal.gross || 0) : 0;
   // User supplies the legally eligible old-regime-only exemption, not gross HRA.
-  const exemptionOld = sal.enabled ? Math.min(grossSalary, Math.max(0, sal.oldRegimeExemption || 0)) : 0;
+  const hraExemption = sal.enabled ? computeHraExemption(sal.hraPeriods || []) : 0;
+  const otherExemptionOld = sal.enabled ? (sal.oldRegimeExemption || 0) : 0;
+  if (hraExemption + otherExemptionOld > grossSalary) throw new RangeError('Combined salary exemptions exceed gross salary.');
+  const exemptionOld = hraExemption + otherExemptionOld;
   const stdDedOld = sal.enabled ? Math.min(rules.old.standardDeduction, grossSalary - exemptionOld) : 0;
   const stdDedNew = sal.enabled ? Math.min(rules.new.standardDeduction, grossSalary) : 0;
   // Entertainment allowance deduction is not included in Section 19 for TY 2026-27.
@@ -362,7 +366,7 @@ export function runTaxComparison(input) {
     capitalLosses,
     businessLosses: {oldCarryForward:businessOld.carryForward,newCarryForward:businessNew.carryForward,oldSetOff:businessOld.setOff,newSetOff:businessNew.setOff},
     businessBreakdown: { old: netPgbp, new: netPgbpNew },
-    salaryBreakdown: { grossSalary, exemptionOld, stdDedOld, stdDedNew, entAllowanceOld, profTaxOld, netSalaryOld, netSalaryNew },
+    salaryBreakdown: { grossSalary, exemptionOld, hraExemption, otherExemptionOld, stdDedOld, stdDedNew, entAllowanceOld, profTaxOld, netSalaryOld, netSalaryNew },
     otherSourcesBreakdown: { familyPension, familyPensionDedOld, familyPensionDedNew },
     hpResult,
     deductions,
