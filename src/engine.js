@@ -3,11 +3,12 @@
 // special-rate capital gains, Sec 156 rebate, surcharge marginal relief, and exact breakeven.
 
 import { roundSec516 } from './rounding.js';
+import { computePresumptiveProfit } from './presumptive.js';
 import { getStatutoryAge, getOldRegimeSlabs, getNewRegimeSlabs, computeProgressiveTax } from './tax-slabs.js';
 import { computeHouseProperty } from './loss-setoff.js';
 import { computeDeductions } from './deductions.js';
 import { computeCapitalGainsTax } from './capital-gains.js';
-import { computeRebateSec156, computeSurchargeWithMarginalRelief } from './rebate-surcharge.js';
+import { computeRebateSec156, computeSurchargeWithMarginalRelief, rawSurchargeAmount } from './rebate-surcharge.js';
 
 function computeSingleRegime({
   regime, // 'old' | 'new'
@@ -43,6 +44,7 @@ function computeSingleRegime({
     cgInputs[k] = Math.max(0, cgInputs[k] - residual);
   }
   let specialCgTotal = cgKeys.reduce((sum,k) => sum + (cgInputs[k] || 0), 0);
+  const specialCgBeforeRounding = specialCgTotal;
 
   // Chapter VIII deductions apply ONLY against normal income (cannot reduce Sec 196/197/198 CG)
   const allowedCh8 = Math.min(grossNormalIncome, Math.max(0, ch8DeductionRaw));
@@ -97,8 +99,20 @@ function computeSingleRegime({
   const pureSpecial = specialCgTotal > 0 && taxableNormalIncome === 0;
   const pureDividend = dividendIncome > 0 && taxableNormalIncome <= dividendIncome && specialCgTotal === 0 && grossNormalIncome === dividendIncome;
   const pureOrdinary = specialCgTotal === 0 && dividendIncome === 0;
-  if (totalIncome > 5000000 && !(pureOrdinary || pureDividend || (pureSpecial && cgKeys.filter(k => cgInputs[k] > 0).length === 1 && !cgInputs.ltcg197PropUnindexed))) {
-    throw new RangeError('Mixed-income surcharge or indexed-property surcharge requires manual verification; no tax estimate is issued.');
+  const uncappedIncome = Math.max(0, totalIncome - specialCgTotal - dividendIncome);
+  const homogeneous = pureOrdinary || pureDividend || (pureSpecial && cgKeys.filter(k => cgInputs[k] > 0).length === 1 && !cgInputs.ltcg197PropUnindexed);
+  // For mixed CG without dividend or grandfathering, allow cases where relief
+  // provably cannot apply: even a zero threshold tax cannot reduce liability.
+  // Near a threshold, keep the explicit manual-verification guard.
+  let noReliefPossible = false;
+  if (totalIncome > 5000000 && !homogeneous) {
+    const thresholds = [5000000,10000000];
+    if (uncappedIncome > 20000000) thresholds.push(20000000);
+    if (!isNew && uncappedIncome > 50000000) thresholds.push(50000000);
+    const threshold = thresholds.reverse().find(t => totalIncome > t);
+    const raw = rawSurchargeAmount(totalIncome,uncappedNormalTaxNet,cappedTaxNet,isNew,uncappedIncome).amount;
+    noReliefPossible = dividendIncome === 0 && !cgInputs.ltcg197PropUnindexed && threshold !== undefined && totalIncome - threshold >= rebateResult.taxAfterRebate + raw;
+    if (!noReliefPossible) throw new RangeError('Mixed-income surcharge near a threshold, dividends or indexed property require manual verification.');
   }
   const evaluateAtThreshold = (thresholdIncome) => {
     const tNormal = pureSpecial ? 0 : computeProgressiveTax(thresholdIncome, slabs).tax;
@@ -122,7 +136,7 @@ function computeSingleRegime({
     cappedTaxNet,
     isNewRegime: isNew,
     uncappedIncome: Math.max(0, totalIncome - specialCgTotal - dividendIncome),
-    computeTaxAtThresholdFn: evaluateAtThreshold
+    computeTaxAtThresholdFn: noReliefPossible ? undefined : evaluateAtThreshold
   });
 
   // 6. Health & Education Cess @ 4% + Section 516 Rounding
@@ -137,6 +151,7 @@ function computeSingleRegime({
     basicExemptionLimit,
     grossNormalIncome,
     specialCgTotal,
+    grossTotalIncome: grossNormalIncome + specialCgBeforeRounding,
     allowedCh8,
     totalIncome,
     taxableNormalIncome,
@@ -221,8 +236,10 @@ export function runTaxComparison(input) {
 
   // Head 3: Business / Profession (PGBP)
   const pgbp = input.pgbp || {};
-  const netPgbp = pgbp.enabled ? (pgbp.netProfit || 0) : 0;
-  const netPgbpNew = pgbp.enabled ? (pgbp.netProfitNew ?? netPgbp) : 0;
+  const presumptive = pgbp.enabled && pgbp.mode && pgbp.mode !== 'normal';
+  const netPgbp = pgbp.enabled ? (presumptive ? computePresumptiveProfit(pgbp,isResident) : (pgbp.netProfit || 0)) : 0;
+  const netPgbpNew = pgbp.enabled ? (presumptive ? netPgbp : (pgbp.netProfitNew ?? netPgbp)) : 0;
+  if (presumptive && input.deductions?.sec146 > 0) throw new RangeError('Section 146 requires separate verification; unavailable with this presumptive computation.');
 
   // Head 4: Capital Gains (Sec 196, 197, 198 + Normal STCG)
   const cg = input.capitalGains || {};
@@ -326,6 +343,7 @@ export function runTaxComparison(input) {
     new: newResult,
     comparison: {
       recommendedRegime,
+      regimeEligibilityVerified: false,
       netSavings,
       additionalDeductionNeeded,
       breakevenPossible
