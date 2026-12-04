@@ -303,7 +303,6 @@
     .header-layout { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; }
     header h1 { font-size:clamp(19px,2.4vw,25px); letter-spacing:-.025em; }
     .header-actions { display:flex; gap:8px; align-items:center; flex-shrink:0; }
-    .version-label { font-size:11px; white-space:nowrap; border:1px solid #ffffff55; padding:5px 8px; border-radius:6px; }
     .theme-toggle { font:inherit; font-size:12px; color:#fff; background:transparent; border:1px solid #ffffff80; border-radius:8px; padding:8px 12px; cursor:pointer; min-height:36px; }
     .wrapper { margin-top:24px; }
     .panel { border-radius:14px; box-shadow:0 3px 14px #102e3010; }
@@ -381,6 +380,28 @@
       .author-link::after { content:" (" attr(href) ")"; font-weight:400; overflow-wrap:anywhere; }
       .print-provenance { display:block; font-size:7pt; color:#555; margin-top:6px; overflow-wrap:anywhere; }
     }
+
+    /* Field help and validation: no external dependency. */
+    .label-help { display:flex; align-items:flex-start; gap:6px; position:relative; min-width:0; margin-bottom:4px; }
+    .label-help > label { flex:1; margin:0; min-width:0; }
+    .help-control { position:relative; flex:0 0 auto; }
+    .help-button { display:inline-grid; place-items:center; width:24px; height:24px; padding:0; font:700 13px/1 inherit; font-family:inherit; color:var(--primary); background:var(--primary-light); border:1px solid var(--border); border-radius:50%; cursor:pointer; }
+    .help-button:hover { border-color:var(--primary); }
+    .help-text { position:absolute; z-index:20; top:calc(100% + 6px); right:0; width: min(270px, calc(100vw - 64px)); padding:10px 12px; border:1px solid var(--border); border-radius:8px; background:var(--card); color:var(--text); box-shadow:0 6px 20px #0003; font-size:12px; line-height:1.55; font-weight:400; text-align:left; overflow-wrap:anywhere; }
+    .help-text[hidden],.field-error[hidden],.validation-summary[hidden] { display:none !important; }
+    .field-error { color:#a32424; font-size:12px; margin:5px 0; }
+    .validation-summary { border:1px solid #d88b8b; border-radius:8px; color:#8b2020; background:#fff3f3; padding:10px 12px; font-size:13px; }
+    [aria-invalid="true"] { border-color:#bd3939 !important; box-shadow:0 0 0 1px #bd3939; }
+    .zero-income { margin-top:12px; }
+    .step-tab[aria-disabled="true"] { opacity:.75; }
+    @media screen {
+      html[data-theme="dark"] .field-error { color:#ffb0b0; }
+      html[data-theme="dark"] .validation-summary { background:#41282c; color:#ffd2d2; border-color:#aa6565; }
+    }
+    @media print {
+      .help-control,.validation-summary,.field-error { display:none !important; }
+      body[data-computation-valid="false"] #step3 .panel { display:none !important; }
+    }
   </style>
 </head>
 <body>
@@ -388,7 +409,7 @@
     <div class="header-layout">
       <div><h1>Income-tax Act, 2025 — Tax Regime Comparison &amp; Computation Sheet</h1>
       <p>Tax Year 2026–27 • Old Regime vs. New Regime (Section 202)</p></div>
-      <div class="header-actions"><span class="version-label" id="versionLabel"></span><button class="theme-toggle" id="themeToggle" type="button" aria-pressed="false">Dark mode</button></div>
+      <div class="header-actions"><button class="theme-toggle" id="themeToggle" type="button" aria-pressed="false">Dark mode</button></div>
     </div>
   </header>
 
@@ -425,23 +446,24 @@
       <div class="panel">
         <div class="panel-header">
           <span>Step 1A: Assessee Identity &amp; Statutory Profile</span>
-          <span id="computedAgeBadge" style="font-size:12.5px; color:#0f766e;">Age: 30 yrs</span>
+          <span id="computedAgeBadge" style="font-size:12.5px; color:#0f766e;">Enter date of birth</span>
         </div>
         <div class="grid-2">
           <div>
-            <label for="taxpayerName">Name of the Assessee (Printed on PDF)</label>
-            <input type="text" id="taxpayerName" placeholder="e.g. Mr. Rahul Sharma" />
+            <label for="taxpayerName">Name of the Assessee (optional · printed on PDF)</label>
+            <input type="text" id="taxpayerName" maxlength="100" autocomplete="name" placeholder="e.g. Rahul Sharma" />
           </div>
           <div>
             <label for="residentialStatus">Residential Status</label>
-            <select id="residentialStatus">
-              <option value="resident" selected>Resident and ordinarily resident</option>
+            <select id="residentialStatus" required>
+              <option value="" selected disabled>Select residential status</option>
+              <option value="resident">Resident and ordinarily resident</option>
               <option value="rnor">Resident but not ordinarily resident (taxable income only)</option>
               <option value="non-resident">Non-Resident</option>
             </select>
           </div>
           <div>
-            <label for="dob">Date of Birth (1st April Birthday Rule Applied)</label>
+            <label for="dob">Date of Birth (required)</label>
             <input type="date" id="dob" required />
           </div>
           <div style="display:flex; flex-direction:column; justify-content:center; gap:8px; padding-top:10px;">
@@ -464,6 +486,8 @@
           <label class="head-pill"><input type="checkbox" id="osEnabled" /> 5. Other Sources</label>
         </div>
 
+        <div class="zero-income"><label class="toggle-label"><input type="checkbox" id="noIncomeConfirmed" /> I have no income under any of these heads</label></div>
+        <p class="field-error" id="headError" hidden></p>
         <!-- Conditional Sub-Questions when Salary or PGBP is selected -->
         <div id="conditionalProfileGrid" class="grid-2" style="margin-top:14px;">
           <div id="empTypeWrap">
@@ -491,13 +515,14 @@
         <!-- Statutory Due Date & Countdown -->
         <div class="due-box">
           <div>
-            <strong id="dueDateText">Original ITR Due Date (Sec 263(1)(c)): 31 July 2027</strong>
-            <div id="dueDateReason" style="font-size:12px; color:#0c4a6e;">Applicable to individuals not having business/profession income.</div>
+            <strong id="dueDateText">Original ITR Due Date (Sec 263(1)(c))</strong>
+            <div id="dueDateReason" style="font-size:12px; color:#0c4a6e;">Verify filing category and any applicable extensions.</div>
           </div>
           <span class="due-badge" id="daysToDueBadge">Calculating days...</span>
         </div>
       </div>
 
+      <p id="profileError" class="validation-summary" role="alert" hidden></p>
       <div class="nav-bar">
         <button type="button" class="btn secondary" id="resetBtn1">Reset All</button>
         <button type="button" class="btn" data-goto="2">Next: Add Income &amp; Deductions →</button>
@@ -791,6 +816,7 @@
         <label class="toggle-label"><input type="checkbox" id="unsupportedScenario" /> My case involves special income or relief not supported here (e.g. unsupported special-rate or VDA/lottery cases, agricultural integration, foreign tax relief, AMT, complex loss allocations, nonresident special rates).</label>
         <small>This is a development estimate of income tax before TDS, advance tax, interest or fees. Enter taxable income and independently verified eligible deductions only. Review all inputs before use.</small>
       </div>
+      <p id="incomeError" class="validation-summary" role="alert" hidden></p>
       <div class="nav-bar">
         <button type="button" class="btn secondary" data-goto="1">← Back: Taxpayer Details</button>
         <button type="button" class="btn accent" data-goto="3">Calculate &amp; View Tax Comparison →</button>
@@ -847,12 +873,13 @@
     import { getTaxRules } from './src/rules/ty-2026-27.js';
     import { computePresumptiveProfit } from './src/presumptive.js';
     import { AUTHOR, authorDisplayName } from './src/author.js';
+    import { getStatutoryAge } from './src/tax-slabs.js';
+    import { initializeFieldHelp } from './src/field-help.js';
 
     document.querySelector('meta[name="author"]').content = authorDisplayName();
     document.getElementById('authorCredit').textContent = AUTHOR.credit;
     document.getElementById('authorName').textContent = authorDisplayName();
     document.getElementById('authorLinkedin').href = AUTHOR.linkedin;
-    document.getElementById('versionLabel').textContent = 'V1 preview';
     document.getElementById('authorFooter').dataset.provenance = AUTHOR.provenance;
     document.getElementById('reportProvenance').textContent = 'Build ' + AUTHOR.version + ' · Origin ' + AUTHOR.provenance;
     const themeToggle = document.getElementById('themeToggle');
@@ -891,8 +918,48 @@
     const chk = (id) => document.getElementById(id).checked;
 
     let currentStep = 1;
-
-    function goToStep(stepNum) {
+    const headIds = ['salEnabled','hpEnabled','pgbpEnabled','cgEnabled','osEnabled'];
+    const dobField = document.getElementById('dob');
+    const todayParts = new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+    const datePart = t => todayParts.find(p=>p.type===t).value;
+    dobField.max = datePart('year')+'-'+datePart('month')+'-'+datePart('day');
+    let profileAttempted = false;
+    function setFieldError(id,message) {
+      const field=document.getElementById(id);
+      let box=document.getElementById(id+'Error');
+      if(!box) {
+        box=document.createElement('p'); box.className='field-error'; box.id=id+'Error'; box.hidden=true;
+        field.insertAdjacentElement('afterend',box);
+        field.setAttribute('aria-describedby',[field.getAttribute('aria-describedby'),box.id].filter(Boolean).join(' '));
+      }
+      box.textContent=message; box.hidden=!message;
+      if(message) field.setAttribute('aria-invalid','true'); else field.removeAttribute('aria-invalid');
+    }
+    function profileErrors() {
+      const errors=[];
+      const name=document.getElementById('taxpayerName');
+      if(name.value.trim().length>100) errors.push(['taxpayerName','Use no more than 100 characters.']);
+      const status=document.getElementById('residentialStatus').value;
+      if(!['resident','rnor','non-resident'].includes(status)) errors.push(['residentialStatus','Choose your residential status.']);
+      const dob=dobField.value;
+      const parsed=new Date(dob+'T00:00:00Z');
+      if(!dob || !Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0,10)!==dob) errors.push(['dob','Enter a valid date of birth.']);
+      else if(dob>dobField.max) errors.push(['dob','Date of birth cannot be in the future.']);
+      else if(getStatutoryAge(dob)>125) errors.push(['dob','Check the date of birth; the supported age range is 0–125.']);
+      if(!headIds.some(chk)&&!chk('noIncomeConfirmed')) errors.push(['headError','Select at least one applicable income head, or confirm that you have no income.']);
+      return errors;
+    }
+    function validateProfile(show=false) {
+      const errors=profileErrors();
+      if(show) {
+        profileAttempted=true;
+        for(const id of ['taxpayerName','residentialStatus','dob']) setFieldError(id,errors.find(x=>x[0]===id)?.[1]||'');
+        const head=document.getElementById('headError'); head.textContent=errors.find(x=>x[0]==='headError')?.[1]||''; head.hidden=!head.textContent;
+        const summary=document.getElementById('profileError'); summary.textContent=errors.length?'Please correct the highlighted taxpayer details before continuing.':''; summary.hidden=!errors.length;
+      }
+      return errors;
+    }
+    function showStep(stepNum) {
       currentStep = Number(stepNum);
       document.querySelectorAll('.step-view').forEach(el => {
         el.classList.toggle('active', el.id === `step${currentStep}`);
@@ -904,7 +971,25 @@
         btn.classList.toggle('completed', s < currentStep);
       });
       render();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+    function goToStep(stepNum) {
+      const target=Number(stepNum);
+      if(target>1) {
+        const errors=validateProfile(true);
+        if(errors.length) { showStep(1); document.getElementById(errors[0][0]==='headError'?'salEnabled':errors[0][0]).focus(); return; }
+      }
+      if(target===3) {
+        render();
+        if(document.getElementById('printReport').disabled) {
+          showStep(2);
+          const summary=document.getElementById('incomeError');
+          summary.textContent=document.getElementById('computationError').textContent||'Review your income details.';
+          summary.hidden=false; summary.tabIndex=-1; summary.focus();
+          return;
+        }
+      }
+      showStep(target);
     }
 
     function computeEffectivePgbpProfit() {
@@ -1055,9 +1140,20 @@
 
     function render() {
       try {
+        toggleVisibility();
+        const dueInfo = computeDueDateInfo();
+        document.getElementById('dueDateText').textContent = `Original ITR Due Date (Sec 263(1)(c)): ${dueInfo.displayDate}`;
+        document.getElementById('dueDateReason').textContent = dueInfo.reason;
+        document.getElementById('daysToDueBadge').textContent = dueInfo.diffDays>=0 ? `${dueInfo.diffDays} days remaining` : `${Math.abs(dueInfo.diffDays)} days past due`;
+        const errors=validateProfile(profileAttempted);
+        const statusLabels={resident:'Resident (ROR)',rnor:'Resident (RNOR)','non-resident':'Non-Resident'};
+        document.getElementById('computedAgeBadge').textContent = errors.some(x=>x[0]==='dob') ? 'Enter valid date of birth' : `Statutory age: ${getStatutoryAge(dobField.value)} yrs${statusLabels[document.getElementById('residentialStatus').value]?' ('+statusLabels[document.getElementById('residentialStatus').value]+')':''}`;
+        if(errors.length) throw new RangeError(errors[0][1]);
         renderComputation();
         document.getElementById('computationError').textContent = '';
+        document.getElementById('incomeError').hidden = true;
         document.getElementById('printReport').disabled = false;
+        document.body.dataset.computationValid='true';
       } catch (error) {
         document.getElementById('computationError').textContent = error.message || 'Computation unavailable.';
         document.getElementById('verdictTitle').textContent = 'Computation unavailable';
@@ -1065,6 +1161,8 @@
         document.getElementById('compBody').textContent = '';
         document.getElementById('pdfAssesseeHeader').textContent = '';
         document.getElementById('printReport').disabled = true;
+        document.body.dataset.computationValid='false';
+        if(!document.getElementById('incomeError').hidden) document.getElementById('incomeError').textContent=error.message||'Review your income details.';
         document.getElementById('carryForwardNote').classList.add('hidden');
       }
     }
@@ -1083,13 +1181,12 @@
 
       const res = runTaxComparison(gatherInputs());
 
-      document.getElementById('computedAgeBadge').textContent =
-        `Statutory Age (31-Mar-2027): ${res.meta.age} yrs (${res.meta.isResident ? 'Resident' : 'Non-Resident'})`;
+      const statusLabel={resident:'Resident and ordinarily resident (ROR)',rnor:'Resident but not ordinarily resident (RNOR)','non-resident':'Non-Resident'}[document.getElementById('residentialStatus').value];
 
       const assesseeName = document.getElementById('taxpayerName').value.trim() || 'Individual Taxpayer';
       document.getElementById('pdfAssesseeHeader').innerHTML = `
         <div><strong>Assessee:</strong> <span id="pdfAssesseeName"></span></div>
-        <div><strong>Status &amp; Age:</strong> ${res.meta.isResident ? 'Resident' : 'Non-Resident'} (${res.meta.age} yrs)</div>
+        <div><strong>Status &amp; Age:</strong> ${statusLabel} (${res.meta.age} yrs)</div>
         <div><strong>Due Date u/s 263(1)(c):</strong> ${dueInfo.displayDate}</div>
       `;
 
@@ -1192,10 +1289,17 @@
     document.querySelectorAll('[data-goto]').forEach(btn => {
       btn.addEventListener('click', () => goToStep(btn.dataset.goto));
     });
+    function handleInput(event) {
+      const id=event.target.id;
+      if(id==='noIncomeConfirmed'&&chk(id)) headIds.forEach(k=>document.getElementById(k).checked=false);
+      if(headIds.includes(id)&&chk(id)) document.getElementById('noIncomeConfirmed').checked=false;
+      render();
+    }
     document.querySelectorAll('input, select').forEach(el => {
-      el.addEventListener('input', render);
-      el.addEventListener('change', render);
+      el.addEventListener('input', handleInput);
+      el.addEventListener('change', handleInput);
     });
+    initializeFieldHelp();
     document.getElementById('resetBtn1').addEventListener('click', () => {
       window.location.reload();
     });
