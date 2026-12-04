@@ -78,14 +78,8 @@
       flex-shrink: 0;
       font-size: 13px;
     }
-    .step-tab.active .step-num {
-      background: var(--primary);
-      color: #fff;
-    }
-    .step-tab.completed .step-num {
-      background: var(--accent);
-      color: #fff;
-    }
+    .step-tab.active .step-num { background: var(--primary); color: #fff; }
+    .step-tab.completed .step-num { background: var(--accent); color: #fff; }
     .step-info strong { display: block; font-size: 13.5px; color: var(--primary); }
     .step-info span { font-size: 11.5px; color: var(--muted); }
 
@@ -110,15 +104,21 @@
       font-weight: 700;
       color: var(--primary);
       font-size: 15px;
+      flex-wrap: wrap;
+      gap: 6px;
     }
     .grid-2 {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 12px 16px;
     }
-    @media (max-width: 640px) {
-      .stepper { grid-template-columns: 1fr; }
-      .grid-2 { grid-template-columns: 1fr; }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px 14px;
+    }
+    @media (max-width: 680px) {
+      .stepper, .grid-2, .grid-3 { grid-template-columns: 1fr; }
     }
     label {
       display: block;
@@ -127,7 +127,7 @@
       color: var(--muted);
       margin-bottom: 4px;
     }
-    input[type="number"], input[type="date"], select {
+    input[type="text"], input[type="number"], input[type="date"], select {
       width: 100%;
       padding: 8px 10px;
       border: 1px solid var(--border);
@@ -141,6 +141,24 @@
       border-color: var(--primary);
       box-shadow: 0 0 0 2px rgba(15,61,94,0.12);
     }
+    .head-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #f8fafc;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .head-pill:has(input:checked) {
+      background: var(--primary-light);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
     .toggle-label {
       display: flex;
       align-items: center;
@@ -150,7 +168,30 @@
       color: var(--text);
       cursor: pointer;
     }
-    .hidden { display: none; }
+    .hidden { display: none !important; }
+
+    .due-box {
+      margin-top: 14px;
+      padding: 12px 14px;
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+      border-left: 4px solid #0284c7;
+      border-radius: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .due-box strong { color: #0369a1; font-size: 13.5px; }
+    .due-badge {
+      background: #0369a1;
+      color: #fff;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
 
     .nav-bar {
       display: flex;
@@ -170,15 +211,9 @@
       cursor: pointer;
     }
     button.btn:hover { background: var(--primary-hover); }
-    button.btn.secondary {
-      background: #fff;
-      color: var(--primary);
-    }
+    button.btn.secondary { background: #fff; color: var(--primary); }
     button.btn.secondary:hover { background: #f8fafc; }
-    button.btn.accent {
-      background: var(--accent);
-      border-color: var(--accent);
-    }
+    button.btn.accent { background: var(--accent); border-color: var(--accent); }
 
     .banner {
       background: var(--accent-bg);
@@ -190,6 +225,19 @@
     }
     .banner h2 { margin: 0 0 4px; font-size: 17px; color: #065f46; }
     .banner p { margin: 0; font-size: 13.5px; color: #047857; }
+
+    .assessee-meta {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 12.5px;
+    }
 
     table.comp-table {
       width: 100%;
@@ -251,7 +299,7 @@
 </head>
 <body>
   <header>
-    <h1>Income-tax Act, 2025 — Tax Regime Comparison & Computation Sheet</h1>
+    <h1>Income-tax Act, 2025 — Tax Regime Comparison &amp; Computation Sheet</h1>
     <p>Tax Year 2026–27 (AY 2027–28) • Old Regime vs. New Regime (Section 202)</p>
   </header>
 
@@ -262,35 +310,39 @@
         <span class="step-num">1</span>
         <div class="step-info">
           <strong>Taxpayer Details</strong>
-          <span>Status, DOB &amp; Family Age</span>
+          <span>Profile, Heads &amp; Due Date</span>
         </div>
       </button>
       <button type="button" class="step-tab" data-step="2">
         <span class="step-num">2</span>
         <div class="step-info">
           <strong>Income &amp; Deductions</strong>
-          <span>5 Heads &amp; Chapter VIII</span>
+          <span>Selected Heads &amp; Ch. VIII</span>
         </div>
       </button>
       <button type="button" class="step-tab" data-step="3">
         <span class="step-num">3</span>
         <div class="step-info">
           <strong>Tax Computation</strong>
-          <span>Old vs. New Comparison</span>
+          <span>Old vs. New &amp; PDF Print</span>
         </div>
       </button>
     </div>
 
     <!-- ========================================================= -->
-    <!-- FUNCTION 1: TAXPAYER DETAILS                              -->
+    <!-- FUNCTION 1: TAXPAYER DETAILS & HEAD SELECTION             -->
     <!-- ========================================================= -->
     <section id="step1" class="step-view active">
       <div class="panel">
         <div class="panel-header">
-          <span>Step 1: Basic Profile &amp; Statutory Age</span>
+          <span>Step 1A: Assessee Identity &amp; Statutory Profile</span>
           <span id="computedAgeBadge" style="font-size:12.5px; color:#0f766e;">Age: 30 yrs</span>
         </div>
         <div class="grid-2">
+          <div>
+            <label for="taxpayerName">Name of the Assessee (Printed on PDF)</label>
+            <input type="text" id="taxpayerName" placeholder="e.g. Mr. Rahul Sharma" />
+          </div>
           <div>
             <label for="residentialStatus">Residential Status</label>
             <select id="residentialStatus">
@@ -302,17 +354,56 @@
             <label for="dob">Date of Birth (1st April Birthday Rule Applied)</label>
             <input type="date" id="dob" value="1996-06-15" />
           </div>
-          <div>
-            <label for="employerType">Employment / Employer Category</label>
-            <select id="employerType">
-              <option value="private" selected>Private / Other (10% Old / 14% New NPS)</option>
-              <option value="govt">Central / State Govt (14% Both NPS)</option>
-            </select>
-          </div>
           <div style="display:flex; flex-direction:column; justify-content:center; gap:8px; padding-top:10px;">
             <label class="toggle-label"><input type="checkbox" id="spouseSenior" /> Spouse is Resident Senior Citizen (60+)</label>
             <label class="toggle-label"><input type="checkbox" id="parentsSenior" /> Parents are Resident Senior Citizens (60+)</label>
           </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <span>Step 1B: Select Applicable Heads of Income</span>
+          <span style="font-size:12px; color:var(--muted);">Determines Step 2 inputs &amp; ITR Due Date</span>
+        </div>
+        <div class="grid-3">
+          <label class="head-pill"><input type="checkbox" id="salEnabled" checked /> 1. Salaries</label>
+          <label class="head-pill"><input type="checkbox" id="hpEnabled" /> 2. House Property</label>
+          <label class="head-pill"><input type="checkbox" id="pgbpEnabled" /> 3. Business / Profession</label>
+          <label class="head-pill"><input type="checkbox" id="cgEnabled" /> 4. Capital Gains</label>
+          <label class="head-pill"><input type="checkbox" id="osEnabled" /> 5. Other Sources</label>
+        </div>
+
+        <!-- Conditional Sub-Questions when Salary or PGBP is selected -->
+        <div id="conditionalProfileGrid" class="grid-2" style="margin-top:14px;">
+          <div id="empTypeWrap">
+            <label for="employerType">Type of Employment (For Salary &amp; NPS Cap)</label>
+            <select id="employerType">
+              <option value="private" selected>Private / Other (10% Old / 14% New NPS)</option>
+              <option value="govt">Central / State Govt (14% Both NPS + Ent. Allow.)</option>
+            </select>
+          </div>
+          <div id="pgbpModeWrap" class="hidden">
+            <label for="pgbpMode">Business / Profession Scheme (Sec 58 / Normal)</label>
+            <select id="pgbpMode">
+              <option value="normal" selected>Normal Business / Profession (Books)</option>
+              <option value="44ad">Sec 58 — Presumptive Business (old 44AD: 6% / 8%)</option>
+              <option value="44ada">Sec 58 — Presumptive Profession (old 44ADA: 50%)</option>
+              <option value="44ae">Sec 58 — Goods Carriage (old 44AE)</option>
+            </select>
+          </div>
+          <div id="pgbpAuditWrap" class="hidden" style="display:flex; align-items:center; padding-top:14px;">
+            <label class="toggle-label"><input type="checkbox" id="auditApplicable" /> Tax Audit / Partner of Audited Firm (Sec 63)</label>
+          </div>
+        </div>
+
+        <!-- Statutory Due Date & Countdown -->
+        <div class="due-box">
+          <div>
+            <strong id="dueDateText">Original ITR Due Date (Sec 263(1)(c)): 31 July 2027</strong>
+            <div id="dueDateReason" style="font-size:12px; color:#0c4a6e;">Applicable to individuals not having business/profession income.</div>
+          </div>
+          <span class="due-badge" id="daysToDueBadge">Calculating days...</span>
         </div>
       </div>
 
@@ -327,12 +418,12 @@
     <!-- ========================================================= -->
     <section id="step2" class="step-view">
       <!-- Head 1: Salaries -->
-      <div class="panel">
+      <div id="salPanel" class="panel">
         <div class="panel-header">
           <span>1. Income from Salaries (Sec 15–19)</span>
-          <label class="toggle-label"><input type="checkbox" id="salEnabled" checked /> Include</label>
+          <span id="salModeTag" style="font-size:12px; color:var(--accent);">Private / Other</span>
         </div>
-        <div id="salBody" class="grid-2">
+        <div class="grid-2">
           <div>
             <label for="salGross">Gross Salary &amp; Allowances (₹)</label>
             <input type="number" id="salGross" value="1500000" min="0" />
@@ -349,20 +440,19 @@
             <label for="profTax">Professional Tax u/s 19(1)(c) (₹)</label>
             <input type="number" id="profTax" value="2400" min="0" />
           </div>
-          <div>
-            <label for="entAllowance">Govt Entertainment Allowance (₹)</label>
+          <div id="entAllowanceWrap" class="hidden">
+            <label for="entAllowance">Govt Entertainment Allowance u/s 19(1)(b) (₹)</label>
             <input type="number" id="entAllowance" value="0" min="0" />
           </div>
         </div>
       </div>
 
       <!-- Head 2: House Property -->
-      <div class="panel">
+      <div id="hpPanel" class="panel hidden">
         <div class="panel-header">
           <span>2. Income from House Property (Sec 20–22)</span>
-          <label class="toggle-label"><input type="checkbox" id="hpEnabled" /> Include</label>
         </div>
-        <div id="hpBody" class="grid-2 hidden">
+        <div class="grid-2">
           <div>
             <label for="hpType">Property Occupancy Type</label>
             <select id="hpType">
@@ -389,30 +479,64 @@
       </div>
 
       <!-- Head 3: Business / Profession -->
-      <div class="panel">
+      <div id="pgbpPanel" class="panel hidden">
         <div class="panel-header">
           <span>3. Profits &amp; Gains of Business / Profession</span>
-          <label class="toggle-label"><input type="checkbox" id="pgbpEnabled" /> Include</label>
+          <span id="pgbpSchemeTag" style="font-size:12px; color:var(--accent);">Normal Business</span>
         </div>
-        <div id="pgbpBody" class="grid-2 hidden">
+        <!-- Normal PGBP -->
+        <div id="pgbpNormalInputs" class="grid-2">
           <div>
-            <label for="netProfit">Net Taxable Business / Profession Income (₹)</label>
+            <label for="netProfit">Net Taxable Business / Profession Profit (₹)</label>
             <input type="number" id="netProfit" value="0" min="0" />
           </div>
+        </div>
+        <!-- Sec 58 (old 44AD) -->
+        <div id="pgbp44adInputs" class="grid-2 hidden">
+          <div>
+            <label for="digitalTurnover">Digital / Banking Receipts (6% Deemed Profit) (₹)</label>
+            <input type="number" id="digitalTurnover" value="0" min="0" />
+          </div>
+          <div>
+            <label for="cashTurnover">Cash / Non-Account Payee Receipts (8% Deemed) (₹)</label>
+            <input type="number" id="cashTurnover" value="0" min="0" />
+          </div>
+        </div>
+        <!-- Sec 58 (old 44ADA) -->
+        <div id="pgbp44adaInputs" class="grid-2 hidden">
+          <div>
+            <label for="profReceipts">Gross Professional Receipts (50% Deemed Profit) (₹)</label>
+            <input type="number" id="profReceipts" value="0" min="0" />
+          </div>
+        </div>
+        <!-- Sec 58 (old 44AE) -->
+        <div id="pgbp44aeInputs" class="grid-2 hidden">
+          <div>
+            <label for="lightVehicleMonths">Other Goods Vehicles (Vehicle × Months @ ₹7,500)</label>
+            <input type="number" id="lightVehicleMonths" value="0" min="0" />
+          </div>
+          <div>
+            <label for="heavyVehicleTonMonths">Heavy Vehicles (&gt;12T) (Gross Tons × Months @ ₹1,000)</label>
+            <input type="number" id="heavyVehicleTonMonths" value="0" min="0" />
+          </div>
+        </div>
+        <div class="grid-2" style="margin-top:12px;">
           <div>
             <label for="sec146">Sec 146 (old 80JJAA) Deduction [Both Regimes] (₹)</label>
             <input type="number" id="sec146" value="0" min="0" />
+          </div>
+          <div style="display:flex; align-items:flex-end; padding-bottom:6px;">
+            <span id="computedPgbpBadge" style="font-size:12.5px; font-weight:700; color:var(--primary);">Taxable PGBP Income: ₹0</span>
           </div>
         </div>
       </div>
 
       <!-- Head 4: Capital Gains -->
-      <div class="panel">
+      <div id="cgPanel" class="panel hidden">
         <div class="panel-header">
           <span>4. Capital Gains (Sec 196, 197, 198 &amp; Slab STCG)</span>
-          <label class="toggle-label"><input type="checkbox" id="cgEnabled" /> Include</label>
         </div>
-        <div id="cgBody" class="grid-2 hidden">
+        <div class="grid-2">
           <div>
             <label for="stcg196">STCG u/s 196 (STT Listed Equity @ 20%) (₹)</label>
             <input type="number" id="stcg196" value="0" min="0" />
@@ -441,12 +565,11 @@
       </div>
 
       <!-- Head 5: Other Sources -->
-      <div class="panel">
+      <div id="osPanel" class="panel hidden">
         <div class="panel-header">
           <span>5. Income from Other Sources (Sec 92)</span>
-          <label class="toggle-label"><input type="checkbox" id="osEnabled" /> Include</label>
         </div>
-        <div id="osBody" class="grid-2 hidden">
+        <div class="grid-2">
           <div>
             <label for="savingsInterest">Savings Account Interest (Sec 153) (₹)</label>
             <input type="number" id="savingsInterest" value="0" min="0" />
@@ -469,7 +592,7 @@
       <!-- Chapter VIII Deductions -->
       <div class="panel">
         <div class="panel-header">
-          <span>6. Chapter VIII Deductions (Sec 122–154)</span>
+          <span>Chapter VIII Deductions (Sec 122–154)</span>
         </div>
         <div class="grid-2">
           <div>
@@ -531,6 +654,7 @@
       </div>
 
       <div class="panel">
+        <div class="assessee-meta" id="pdfAssesseeHeader"></div>
         <div class="panel-header">
           <span>Statement of Total Income &amp; Tax Liability (TY 2026–27)</span>
           <span style="font-size:12px; color:var(--muted);">Amounts in ₹</span>
@@ -580,19 +704,89 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    function toggleVisibility() {
-      document.getElementById('salBody').classList.toggle('hidden', !chk('salEnabled'));
-      document.getElementById('hpBody').classList.toggle('hidden', !chk('hpEnabled'));
-      document.getElementById('pgbpBody').classList.toggle('hidden', !chk('pgbpEnabled'));
-      document.getElementById('cgBody').classList.toggle('hidden', !chk('cgEnabled'));
-      document.getElementById('osBody').classList.toggle('hidden', !chk('osEnabled'));
+    function computeEffectivePgbpProfit() {
+      if (!chk('pgbpEnabled')) return 0;
+      const mode = document.getElementById('pgbpMode').value;
+      if (mode === '44ad') {
+        return (num('digitalTurnover') * 0.06) + (num('cashTurnover') * 0.08);
+      }
+      if (mode === '44ada') {
+        return num('profReceipts') * 0.50;
+      }
+      if (mode === '44ae') {
+        return (num('lightVehicleMonths') * 7500) + (num('heavyVehicleTonMonths') * 1000);
+      }
+      return num('netProfit');
+    }
 
+    function computeDueDateInfo() {
+      const hasPgbp = chk('pgbpEnabled');
+      const isAudit = hasPgbp && chk('auditApplicable');
+      let dueStr = '2027-07-31';
+      let displayDate = '31 July 2027';
+      let reason = 'Applicable to non-audit individuals without business or profession income.';
+
+      if (isAudit) {
+        dueStr = '2027-10-31';
+        displayDate = '31 October 2027';
+        reason = 'Applicable to accounts requiring Tax Audit u/s 63 or working partner of an audited firm.';
+      } else if (hasPgbp) {
+        dueStr = '2027-08-31';
+        displayDate = '31 August 2027';
+        reason = 'Non-audit business/profession cases (Sec 263(1)(c) extended due date under IT Act, 2025).';
+      }
+
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const dueDateObj = new Date(dueStr + 'T00:00:00');
+      const diffDays = Math.ceil((dueDateObj - today) / (1000 * 60 * 60 * 24));
+      return { displayDate, reason, diffDays };
+    }
+
+    function toggleVisibility() {
+      const salOn = chk('salEnabled');
+      const pgbpOn = chk('pgbpEnabled');
+
+      // Step 1 conditional fields
+      document.getElementById('empTypeWrap').classList.toggle('hidden', !salOn);
+      document.getElementById('pgbpModeWrap').classList.toggle('hidden', !pgbpOn);
+      document.getElementById('pgbpAuditWrap').classList.toggle('hidden', !pgbpOn);
+
+      // Step 2 panels based on Step 1 selections
+      document.getElementById('salPanel').classList.toggle('hidden', !salOn);
+      document.getElementById('hpPanel').classList.toggle('hidden', !chk('hpEnabled'));
+      document.getElementById('pgbpPanel').classList.toggle('hidden', !pgbpOn);
+      document.getElementById('cgPanel').classList.toggle('hidden', !chk('cgEnabled'));
+      document.getElementById('osPanel').classList.toggle('hidden', !chk('osEnabled'));
+
+      // Govt entertainment allowance toggle
+      const isGovt = document.getElementById('employerType').value === 'govt';
+      document.getElementById('entAllowanceWrap').classList.toggle('hidden', !isGovt);
+      document.getElementById('salModeTag').textContent = isGovt ? 'Central / State Govt' : 'Private / Other';
+
+      // House Property toggle
       const isSelf = document.getElementById('hpType').value === 'self';
       document.getElementById('hpCapWrap').classList.toggle('hidden', !isSelf);
       document.getElementById('hpRentWrap').classList.toggle('hidden', isSelf);
+
+      // PGBP Scheme input switch
+      const pgbpMode = document.getElementById('pgbpMode').value;
+      document.getElementById('pgbpNormalInputs').classList.toggle('hidden', pgbpMode !== 'normal');
+      document.getElementById('pgbp44adInputs').classList.toggle('hidden', pgbpMode !== '44ad');
+      document.getElementById('pgbp44adaInputs').classList.toggle('hidden', pgbpMode !== '44ada');
+      document.getElementById('pgbp44aeInputs').classList.toggle('hidden', pgbpMode !== '44ae');
+
+      const schemeNames = {
+        normal: 'Normal Business / Books',
+        '44ad': 'Sec 58 Presumptive Business (old 44AD)',
+        '44ada': 'Sec 58 Presumptive Profession (old 44ADA)',
+        '44ae': 'Sec 58 Goods Carriage (old 44AE)'
+      };
+      document.getElementById('pgbpSchemeTag').textContent = schemeNames[pgbpMode];
     }
 
     function gatherInputs() {
+      const effectiveProfit = computeEffectivePgbpProfit();
       return {
         residentialStatus: document.getElementById('residentialStatus').value,
         dob: document.getElementById('dob').value,
@@ -614,7 +808,7 @@
         },
         pgbp: {
           enabled: chk('pgbpEnabled'),
-          netProfit: num('netProfit')
+          netProfit: effectiveProfit
         },
         capitalGains: {
           enabled: chk('cgEnabled'),
@@ -652,10 +846,27 @@
 
     function render() {
       toggleVisibility();
+      const effectiveProfit = computeEffectivePgbpProfit();
+      document.getElementById('computedPgbpBadge').textContent = `Taxable PGBP Income: ₹${fmt(effectiveProfit)}`;
+
+      const dueInfo = computeDueDateInfo();
+      document.getElementById('dueDateText').textContent = `Original ITR Due Date (Sec 263(1)(c)): ${dueInfo.displayDate}`;
+      document.getElementById('dueDateReason').textContent = dueInfo.reason;
+      document.getElementById('daysToDueBadge').textContent = dueInfo.diffDays >= 0
+        ? `${dueInfo.diffDays} days remaining`
+        : `${Math.abs(dueInfo.diffDays)} days past due`;
+
       const res = runTaxComparison(gatherInputs());
 
       document.getElementById('computedAgeBadge').textContent =
         `Statutory Age (31-Mar-2027): ${res.meta.age} yrs (${res.meta.isResident ? 'Resident' : 'Non-Resident'})`;
+
+      const assesseeName = document.getElementById('taxpayerName').value.trim() || 'Individual Taxpayer';
+      document.getElementById('pdfAssesseeHeader').innerHTML = `
+        <div><strong>Assessee:</strong> ${assesseeName}</div>
+        <div><strong>Status &amp; Age:</strong> ${res.meta.isResident ? 'Resident' : 'Non-Resident'} (${res.meta.age} yrs)</div>
+        <div><strong>Due Date u/s 263(1)(c):</strong> ${dueInfo.displayDate}</div>
+      `;
 
       const titleEl = document.getElementById('verdictTitle');
       const subEl = document.getElementById('verdictSubtitle');
@@ -676,7 +887,6 @@
         subEl.textContent = `Zero tax difference between Old Regime and New Regime (Section 202).`;
       }
 
-      const pgbpAmt = chk('pgbpEnabled') ? num('netProfit') : 0;
       const cgAmt = chk('cgEnabled')
         ? (num('stcg196') + num('ltcg198') + num('ltcg197Other') + num('otherStcg') + num('ltcg197PropUnindexed'))
         : 0;
@@ -692,7 +902,7 @@
       addRow('A. Computation of Gross Total Income', '', '', 'section-row');
       addRow('1. Net Income from Salaries (after Sec 19)', res.salaryBreakdown.netSalaryOld, res.salaryBreakdown.netSalaryNew);
       addRow('2. Income / (Loss) from House Property', res.hpResult.oldHpIncome, res.hpResult.newHpIncome);
-      addRow('3. Profits & Gains of Business / Profession', pgbpAmt, pgbpAmt);
+      addRow('3. Profits & Gains of Business / Profession', effectiveProfit, effectiveProfit);
       addRow('4. Capital Gains (Special Rate + Slab STCG)', cgAmt, cgAmt);
       addRow('5. Income from Other Sources', osAmt, osAmt);
 
