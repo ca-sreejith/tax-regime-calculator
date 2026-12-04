@@ -33,6 +33,7 @@ function computeSingleRegime({
   // Gross Total Income split into Normal Income (including Dividend & non-STT STCG) vs Special-Rate CG
   const cgKeys = ['stcg196','ltcg198','ltcg197Other','ltcg197PropUnindexed'];
   cgInputs = { ...cgInputs };
+  const headBreakdown = {salary:netSalary,houseProperty:hpIncome,business:pgbpIncome,capitalGains:otherStcg+cgKeys.reduce((sum,k)=>sum+(cgInputs[k]||0),0),otherSources:normalOsIncome+dividendIncome};
   const netNormalBeforeFloor = netSalary + hpIncome + pgbpIncome + normalOsIncome + dividendIncome + otherStcg;
   const grossNormalIncome = Math.max(0, netNormalBeforeFloor);
   // The single-property module provides an actual absorbed inter-head loss.
@@ -155,6 +156,7 @@ function computeSingleRegime({
     grossNormalIncome,
     specialCgTotal,
     grossTotalIncome: grossNormalIncome + specialCgBeforeRounding,
+    headBreakdown,
     allowedCh8,
     totalIncome,
     taxableNormalIncome,
