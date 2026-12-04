@@ -27,19 +27,39 @@ function computeSingleRegime({
   const basicExemptionLimit = slabs[0].limit;
 
   // Gross Total Income split into Normal Income (including Dividend & non-STT STCG) vs Special-Rate CG
-  const grossNormalIncome = Math.max(0, netSalary + hpIncome + pgbpIncome + normalOsIncome + dividendIncome + otherStcg);
-  const specialCgTotal = Math.max(0, cgInputs.stcg196)
-    + Math.max(0, cgInputs.ltcg198)
-    + Math.max(0, cgInputs.ltcg197Other)
-    + Math.max(0, cgInputs.ltcg197PropUnindexed);
+  const cgKeys = ['stcg196','ltcg198','ltcg197Other','ltcg197PropUnindexed'];
+  cgInputs = { ...cgInputs };
+  const netNormalBeforeFloor = netSalary + hpIncome + pgbpIncome + normalOsIncome + dividendIncome + otherStcg;
+  const grossNormalIncome = Math.max(0, netNormalBeforeFloor);
+  // The single-property module provides an actual absorbed inter-head loss.
+  // Where residual loss reaches one special-rate bucket, reduce that bucket.
+  const residual = Math.max(0, -netNormalBeforeFloor);
+  const activeCg = cgKeys.filter(k => cgInputs[k] > 0);
+  if (residual > 0 && activeCg.length > 0) {
+    if (activeCg.length !== 1 || activeCg[0] === 'ltcg197PropUnindexed') {
+      throw new RangeError('House-property loss with multiple special-rate gains or indexed property requires manual allocation.');
+    }
+    const k = activeCg[0];
+    cgInputs[k] = Math.max(0, cgInputs[k] - residual);
+  }
+  let specialCgTotal = cgKeys.reduce((sum,k) => sum + (cgInputs[k] || 0), 0);
 
   // Chapter VIII deductions apply ONLY against normal income (cannot reduce Sec 196/197/198 CG)
   const allowedCh8 = Math.min(grossNormalIncome, Math.max(0, ch8DeductionRaw));
   const unroundedTotalIncome = Math.max(0, (grossNormalIncome - allowedCh8) + specialCgTotal);
   const totalIncome = roundSec516(unroundedTotalIncome);
 
-  // Re-anchor normal taxable income to rounded Total Income (keeping special CG intact)
+  // Keep taxable buckets reconciled with Section 516 rounded total.
+  if (totalIncome < specialCgTotal) {
+    const active = cgKeys.filter(k => cgInputs[k] > 0);
+    if (active.length !== 1 || active[0] === 'ltcg197PropUnindexed') throw new RangeError('Rounding across special-rate buckets requires manual allocation.');
+    cgInputs[active[0]] -= specialCgTotal - totalIncome;
+    specialCgTotal = totalIncome;
+  }
   const taxableNormalIncome = Math.max(0, totalIncome - specialCgTotal);
+  if (isResident && taxableNormalIncome < basicExemptionLimit && cgKeys.filter(k => cgInputs[k] > 0).length > 1) {
+    throw new RangeError('Multiple special-rate gains with unused basic exemption require verified allocation.');
+  }
 
   // 1. Progressive slab tax on normal income
   const { tax: normalTax, breakdown: slabBreakdown } = computeProgressiveTax(taxableNormalIncome, slabs);
@@ -72,30 +92,27 @@ function computeSingleRegime({
   const uncappedNormalTaxNet = Math.max(0, netNormalAndDivTax - dividendTaxShare);
   const cappedTaxNet = dividendTaxShare + cgResult.totalSpecialCgTax;
 
-  // Helper to evaluate exact tax + surcharge at a surcharge threshold (₹50L / ₹1Cr / ₹2Cr / ₹5Cr)
+  // Exact threshold reconstruction for homogeneous income only. Mixed income
+  // surcharge/marginal relief is deliberately unsupported pending official validation.
+  const pureSpecial = specialCgTotal > 0 && taxableNormalIncome === 0;
+  const pureDividend = dividendIncome > 0 && taxableNormalIncome <= dividendIncome && specialCgTotal === 0 && grossNormalIncome === dividendIncome;
+  const pureOrdinary = specialCgTotal === 0 && dividendIncome === 0;
+  if (totalIncome > 5000000 && !(pureOrdinary || pureDividend || (pureSpecial && cgKeys.filter(k => cgInputs[k] > 0).length === 1 && !cgInputs.ltcg197PropUnindexed))) {
+    throw new RangeError('Mixed-income surcharge or indexed-property surcharge requires manual verification; no tax estimate is issued.');
+  }
   const evaluateAtThreshold = (thresholdIncome) => {
-    const excessAboveThreshold = Math.max(0, totalIncome - thresholdIncome);
-    const ratio = totalIncome > 0 ? thresholdIncome / totalIncome : 0;
-    const adjNormalTaxable = Math.max(0, taxableNormalIncome - excessAboveThreshold);
-    const { tax: tNormal } = computeProgressiveTax(adjNormalTaxable, slabs);
-    const tCg = computeCapitalGainsTax({
-      isResident,
-      basicExemptionLimit,
-      normalTaxableIncome: adjNormalTaxable,
-      ...cgInputs
-    });
-    const tBase = tNormal + tCg.totalSpecialCgTax;
-    const tCapped = cappedTaxNet * ratio;
-    const tUncapped = Math.max(0, tBase - tCapped);
-
-    let rate = 0;
-    if (thresholdIncome > 50000000) rate = isNew ? 0.25 : 0.37;
-    else if (thresholdIncome > 20000000) rate = 0.25;
-    else if (thresholdIncome > 10000000) rate = 0.15;
-    else if (thresholdIncome > 5000000) rate = 0.10;
-
-    const sur = (tUncapped * rate) + (tCapped * Math.min(rate, 0.15));
-    return tBase + sur;
+    const tNormal = pureSpecial ? 0 : computeProgressiveTax(thresholdIncome, slabs).tax;
+    const thresholdCg = Object.fromEntries(cgKeys.map(k => [k, pureSpecial && cgInputs[k] > 0 ? thresholdIncome : 0]));
+    const tCg = pureSpecial ? computeCapitalGainsTax({
+      isResident, basicExemptionLimit, normalTaxableIncome: 0, ...thresholdCg
+    }).totalSpecialCgTax : 0;
+    const ordinary = pureOrdinary ? tNormal : 0;
+    const capped = pureOrdinary ? 0 : tNormal + tCg;
+    const rate = thresholdIncome > 50000000 && !isNew ? 0.37 :
+      thresholdIncome > 20000000 ? 0.25 :
+      thresholdIncome > 10000000 ? 0.15 :
+      thresholdIncome > 5000000 ? 0.10 : 0;
+    return ordinary + capped + ordinary * rate + capped * Math.min(rate, 0.15);
   };
 
   // 5. Surcharge & Marginal Relief
@@ -104,6 +121,7 @@ function computeSingleRegime({
     normalTaxNet: uncappedNormalTaxNet,
     cappedTaxNet,
     isNewRegime: isNew,
+    uncappedIncome: Math.max(0, totalIncome - specialCgTotal - dividendIncome),
     computeTaxAtThresholdFn: evaluateAtThreshold
   });
 
@@ -164,8 +182,24 @@ function solveExactBreakevenDeduction(baseOldParams, targetNewTax, maxAdditional
 }
 
 export function runTaxComparison(input) {
-  const isResident = (input.residentialStatus || 'resident') === 'resident';
-  const age = input.dob ? getStatutoryAge(input.dob) : (input.age || 30);
+  if (!input || typeof input !== 'object') throw new TypeError('Missing taxpayer inputs.');
+  if (!['resident','non-resident','rnor'].includes(input.residentialStatus ?? 'resident')) throw new RangeError('Unknown residential status.');
+  const isResident = input.residentialStatus !== 'non-resident';
+  const age = input.dob ? getStatutoryAge(input.dob) : input.age;
+  if (!Number.isInteger(age) || age < 0 || age > 125) throw new RangeError('Enter a valid date of birth or age.');
+  if (input.dob) {
+    const dob = new Date(input.dob + 'T00:00:00Z');
+    if (!Number.isFinite(dob.getTime()) || dob.toISOString().slice(0,10) !== input.dob || dob > new Date()) throw new RangeError('Invalid date of birth.');
+  }
+  for (const key of ['salary','houseProperty','pgbp','capitalGains','otherSources','deductions']) {
+    const group = input[key] || {};
+    if (key !== 'deductions' && !group.enabled) continue;
+    for (const [field,value] of Object.entries(group)) {
+      if (typeof value === 'number' && (!Number.isFinite(value) || value < 0 || value > Number.MAX_SAFE_INTEGER)) {
+        throw new RangeError(field + ': negative, non-finite or oversized amounts are unsupported. Loss cases require separate verification.');
+      }
+    }
+  }
 
   // Head 1: Salaries (Sec 19 deductions)
   const sal = input.salary || {};
@@ -182,11 +216,13 @@ export function runTaxComparison(input) {
   const netSalaryNew = Math.max(0, grossSalary - stdDedNew);
 
   // Head 2: House Property (Sec 22, 109, 110)
-  const hpResult = computeHouseProperty(input.houseProperty);
+  // Resolve actual old-regime set-off after all heads are known below.
+  let hpResult;
 
   // Head 3: Business / Profession (PGBP)
   const pgbp = input.pgbp || {};
-  const netPgbp = pgbp.enabled ? Math.max(0, pgbp.netProfit || 0) : 0;
+  const netPgbp = pgbp.enabled ? (pgbp.netProfit || 0) : 0;
+  const netPgbpNew = pgbp.enabled ? (pgbp.netProfitNew ?? netPgbp) : 0;
 
   // Head 4: Capital Gains (Sec 196, 197, 198 + Normal STCG)
   const cg = input.capitalGains || {};
@@ -209,6 +245,11 @@ export function runTaxComparison(input) {
   const familyPensionDedOld = Math.min(familyPension / 3, 15000);
   const familyPensionDedNew = Math.min(familyPension / 3, 25000);
   const normalOsIncome = savingsInterest + fdInterest + otherOs;
+  if (!isResident && dividendIncome > 0) throw new RangeError('Non-resident dividend rates and treaty relief are not supported.');
+  if (sal.enabled && ((sal.npsEligibleSalary || 0) > grossSalary || (sal.employerNps || 0) > grossSalary || (sal.oldRegimeExemption || 0) > grossSalary)) throw new RangeError('Salary exemption, employer NPS and eligible salary must not exceed gross salary.');
+  const totalOtherOld = netSalaryOld + netPgbp + normalOsIncome + familyPension - familyPensionDedOld + dividendIncome + otherStcg +
+    ['stcg196','ltcg198','ltcg197Other','ltcg197PropUnindexed'].reduce((sum,k)=>sum+cgInputs[k],0);
+  hpResult = computeHouseProperty(input.houseProperty, totalOtherOld);
 
   // Chapter VIII Deductions (Sec 122–154)
   const deductions = computeDeductions({
@@ -240,7 +281,7 @@ export function runTaxComparison(input) {
     age,
     netSalary: netSalaryNew,
     hpIncome: hpResult.newHpIncome,
-    pgbpIncome: netPgbp,
+    pgbpIncome: netPgbpNew,
     normalOsIncome: normalOsIncome + familyPension - familyPensionDedNew,
     dividendIncome,
     otherStcg,
@@ -258,7 +299,12 @@ export function runTaxComparison(input) {
   // Solve exact additional Old Regime deduction needed if New Regime currently wins
   let additionalDeductionNeeded = 0;
   let breakevenPossible = true;
-  if (oldResult.finalTax > newResult.finalTax) {
+  // A hypothetical deduction changes allocation in complex cases. Omit the
+  // breakeven rather than assert a legally or mathematically unverified figure.
+  if (oldResult.finalTax > newResult.finalTax && (cg.enabled || dividendIncome > 0 || hpResult.oldHpIncome < 0)) {
+    breakevenPossible = null;
+    additionalDeductionNeeded = null;
+  } else if (oldResult.finalTax > newResult.finalTax) {
     const remainingNormalHeadroom = Math.max(0, oldResult.grossNormalIncome - oldResult.allowedCh8);
     const solved = solveExactBreakevenDeduction(oldParams, newResult.finalTax, remainingNormalHeadroom);
     if (solved === null) {
@@ -270,7 +316,8 @@ export function runTaxComparison(input) {
   }
 
   return {
-    meta: { isResident, age, taxYear: '2026-27', assessmentYear: '2027-28' },
+    meta: { isResident, age, taxYear: '2026-27' },
+    businessBreakdown: { old: netPgbp, new: netPgbpNew },
     salaryBreakdown: { grossSalary, exemptionOld, stdDedOld, stdDedNew, entAllowanceOld, profTaxOld, netSalaryOld, netSalaryNew },
     otherSourcesBreakdown: { familyPension, familyPensionDedOld, familyPensionDedNew },
     hpResult,
