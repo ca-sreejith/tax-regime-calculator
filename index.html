@@ -628,6 +628,16 @@
         </div>
       </div>
 
+      <details id="specialIncomePanel" class="panel">
+        <summary>Section 194 — other special-rate income (30%)</summary>
+        <p>Supported only below the surcharge threshold and without concurrent property or loss adjustments. Enter taxable gross winnings, prescribed net online winnings and aggregate taxable VDA gains after allowable acquisition cost; do not offset VDA losses.</p>
+        <div class="grid-2">
+          <div><label for="lotteryWinnings">Lottery / betting / other eligible winnings (₹)</label><input id="lotteryWinnings" type="number" min="0" value="0" /></div>
+          <div><label for="onlineGamingNetWinnings">Verified net online gaming winnings (₹)</label><input id="onlineGamingNetWinnings" type="number" min="0" value="0" /></div>
+          <div><label for="vdaTaxableGain">Verified taxable VDA gains (₹)</label><input id="vdaTaxableGain" type="number" min="0" value="0" /></div>
+          <div><label class="toggle-label"><input id="specialIncomeVerified" type="checkbox" /> Amounts and Section 194 classification independently verified</label></div>
+        </div>
+      </details>
       <!-- Chapter VIII Deductions -->
       <div class="panel">
         <div class="panel-header">
@@ -689,7 +699,7 @@
         <div class="grid-2"><div><strong>Old regime</strong><div><label for="bf_old_house">House property loss (₹)</label><input type="number" id="bf_old_house" min="0" value="0" /></div><div><label for="bf_old_business">Ordinary business loss (₹)</label><input type="number" id="bf_old_business" min="0" value="0" /></div><div><label for="bf_old_shortCapital">Short-term capital loss (₹)</label><input type="number" id="bf_old_shortCapital" min="0" value="0" /></div><div><label for="bf_old_longCapital">Long-term capital loss (₹)</label><input type="number" id="bf_old_longCapital" min="0" value="0" /></div><label class="toggle-label"><input type="checkbox" id="bf_old_eligible" /> Eligibility and expiry verified</label></div><div><strong>New regime</strong><div><label for="bf_new_house">House property loss (₹)</label><input type="number" id="bf_new_house" min="0" value="0" /></div><div><label for="bf_new_business">Ordinary business loss (₹)</label><input type="number" id="bf_new_business" min="0" value="0" /></div><div><label for="bf_new_shortCapital">Short-term capital loss (₹)</label><input type="number" id="bf_new_shortCapital" min="0" value="0" /></div><div><label for="bf_new_longCapital">Long-term capital loss (₹)</label><input type="number" id="bf_new_longCapital" min="0" value="0" /></div><label class="toggle-label"><input type="checkbox" id="bf_new_eligible" /> Eligibility and expiry verified</label></div></div>
       </details>
       <div class="panel">
-        <label class="toggle-label"><input type="checkbox" id="unsupportedScenario" /> My case involves special income or relief not supported here (e.g. VDA/lottery, agricultural integration, foreign tax relief, AMT, complex loss allocations, nonresident special rates).</label>
+        <label class="toggle-label"><input type="checkbox" id="unsupportedScenario" /> My case involves special income or relief not supported here (e.g. unsupported special-rate or VDA/lottery cases, agricultural integration, foreign tax relief, AMT, complex loss allocations, nonresident special rates).</label>
         <small>This is a development estimate of income tax before TDS, advance tax, interest or fees. Enter taxable income and independently verified eligible deductions only. Review all inputs before use.</small>
       </div>
       <div class="nav-bar">
@@ -812,6 +822,7 @@
       document.getElementById('pgbpPanel').classList.toggle('hidden', !pgbpOn);
       document.getElementById('cgPanel').classList.toggle('hidden', !chk('cgEnabled'));
       document.getElementById('osPanel').classList.toggle('hidden', !chk('osEnabled'));
+      document.getElementById('specialIncomePanel').classList.toggle('hidden', !chk('osEnabled'));
 
       // Govt entertainment allowance toggle
       const isGovt = document.getElementById('employerType').value === 'govt';
@@ -881,7 +892,8 @@
           fdInterest: num('fdInterest'),
           dividend: num('dividend'),
           other: num('otherOs'),
-          familyPension: num('familyPension')
+          familyPension: num('familyPension'),
+          lotteryWinnings:num('lotteryWinnings'),onlineGamingNetWinnings:num('onlineGamingNetWinnings'),vdaTaxableGain:num('vdaTaxableGain'),specialIncomeVerified:chk('specialIncomeVerified')
         },
         unsupportedScenario: chk('unsupportedScenario'),
         broughtForward: (()=> {
@@ -993,6 +1005,7 @@
       addRow('4. Capital Gains (after eligible capital and business loss adjustment)',oldHeads.capitalGains,newHeads.capitalGains);
       addRow('5. Other Sources (after applicable deductions and loss adjustment)',oldHeads.otherSources,newHeads.otherSources);
       
+      if(oldHeads.specialIncome||newHeads.specialIncome) addRow('Section 194 special-rate income (separate classification)',oldHeads.specialIncome,newHeads.specialIncome);
       const gtiOld = res.old.grossTotalIncome;
       const gtiNew = res.new.grossTotalIncome;
       addRow('Gross Total Income (GTI after loss set-off)', gtiOld, gtiNew, 'total-row');
@@ -1010,6 +1023,7 @@
 
       addRow('C. Tax Computation', '', '', 'section-row');
       addRow('Tax on Normal Income (Progressive Slabs)', res.old.normalTax, res.new.normalTax);
+      if(res.old.specialTax30||res.new.specialTax30) addRow('Tax on Section 194 special-rate income',res.old.specialTax30,res.new.specialTax30);
       addRow('Tax on Special-Rate Capital Gains (before indexation relief)', res.old.cgResult.totalSpecialCgTax + res.old.cgResult.grandfatheringRelief, res.new.cgResult.totalSpecialCgTax + res.new.cgResult.grandfatheringRelief);
       if (res.old.cgResult.grandfatheringRelief > 0 || res.new.cgResult.grandfatheringRelief > 0) {
         addRow('Sec 197(3) Pre-23-Jul-2024 Indexation Relief Applied', -res.old.cgResult.grandfatheringRelief, -res.new.cgResult.grandfatheringRelief, 'sub-row');
