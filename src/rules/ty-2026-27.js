@@ -8,6 +8,10 @@ export const TY2026 = freeze({
   capitalRates:{stcg:.20,ltcg:.125,indexed:.20}, house:{standardDeduction:.30,interHeadLimit:200000,selfLimits:[30000,200000]},
   surcharge:{thresholds:[5000000,10000000,20000000,50000000],rates:[.10,.15,.25,.37],newMax:.25,cappedMax:.15},
   deductions:{investment:150000,selfNps:50000,health:25000,seniorHealth:50000,savingsInterest:10000,seniorInterest:50000},
+  salary:{professionalTaxMax:2500,npsPrivateOld:.10,npsGovernmentOld:.14,npsNew:.14},
+  hra:{rentSalaryFraction:.10,standardFraction:.40,higherFraction:.50,higherCities:['mumbai','kolkata','delhi','chennai','hyderabad','pune','ahmedabad','bengaluru']},
+  presumptive:{businessLimit:20000000,businessEnhancedLimit:30000000,professionalLimit:5000000,professionalEnhancedLimit:7500000,cashFraction:.05,digitalRate:.06,otherRate:.08,professionalRate:.50,maxVehicles:10,lightMonthly:7500,heavyTonneMonthly:1000},
+  preventiveHealthMax:5000,
   dueDates:{ordinary:'2027-07-31',business:'2027-08-31',audit:'2027-10-31',transferPricing:'2027-11-30'}
 });
 export function getTaxRules(year='2026-27') {
