@@ -29,3 +29,8 @@ The engine rejects identified ambiguous inputs rather than approximate a liabili
 - Income-tax Rules, 2026: consult Rule 279 and applicable rules as amended.
 
 **Development branch, not a release certification.**
+
+## V1 presentation preview
+Designed and developed by **Sreejith S** — [LinkedIn](https://www.linkedin.com/in/casreejith/).
+
+Author name, optional designation, public build provenance and profile link are maintained in `src/author.js`. The website and browser-printed report share the same author footer. The print layout includes a non-personal build-origin identifier; it is not a cryptographic signature or copy protection. Browser Print / Save as PDF does not reliably permit custom PDF metadata. No taxpayer inputs are sent to a watermark service. The theme preference alone may be stored locally. See [third-party UI notices](THIRD_PARTY_NOTICES.md). The V1 UI preview does not supersede the tax accuracy release blockers above.

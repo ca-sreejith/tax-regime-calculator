@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Income-tax Act, 2025 — Old vs. New Regime Calculator (TY 2026–27)</title>
+  <meta name="author" content="" />
   <style>
     :root {
       --bg: #f1f5f9;
@@ -295,12 +296,100 @@
       #step3 { display: block !important; }
       .panel { border: none; box-shadow: none; padding: 0; }
     }
+
+    /* V1 presentation: independent of tax rules. */
+    :root { --bg:#f3f6f8; --primary:#153f55; --primary-hover:#0d2e40; --primary-light:#e4f0f4; --accent:#087565; }
+    header { padding:24px max(16px,calc((100% - 948px)/2)); border-bottom:0; }
+    .header-layout { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; }
+    header h1 { font-size:clamp(19px,2.4vw,25px); letter-spacing:-.025em; }
+    .header-actions { display:flex; gap:8px; align-items:center; flex-shrink:0; }
+    .version-label { font-size:11px; white-space:nowrap; border:1px solid #ffffff55; padding:5px 8px; border-radius:6px; }
+    .theme-toggle { font:inherit; font-size:12px; color:#fff; background:transparent; border:1px solid #ffffff80; border-radius:8px; padding:8px 12px; cursor:pointer; min-height:36px; }
+    .wrapper { margin-top:24px; }
+    .panel { border-radius:14px; box-shadow:0 3px 14px #102e3010; }
+    .step-tab { border-width:1px; border-radius:12px; min-height:64px; }
+    .step-tab.active { box-shadow:inset 0 0 0 1px var(--primary); }
+    .step-tab:focus-visible, button:focus-visible, a:focus-visible { outline:3px solid #1686b3; outline-offset:3px; }
+    input[type="text"],input[type="number"],input[type="date"],select { min-height:42px; border-radius:8px; background:var(--card); font-size:14px; }
+    input[type="checkbox"],input[type="radio"] { accent-color:var(--accent); width:16px; height:16px; flex-shrink:0; }
+    .head-pill { border-radius:9px; min-height:44px; }
+    .nav-bar { flex-wrap:wrap; }
+    button.btn { min-height:44px; border-radius:10px; transition:background .18s ease, box-shadow .18s ease, transform .18s ease; }
+    /* Adapted hover treatment from Uiverse / satyamchaudharydev; see THIRD_PARTY_NOTICES.md (MIT). */
+    button.btn.accent { position:relative; overflow:hidden; box-shadow:0 4px 12px #08756535; }
+    button.btn.accent:hover { transform:translateY(-1px); box-shadow:0 7px 16px #08756545; }
+    button.btn.accent:active { transform:translateY(0); }
+    button.btn.accent::before { content:""; position:absolute; pointer-events:none; width:60px; height:100%; top:0; left:-80px; background-image:linear-gradient(120deg,transparent 30%,#ffffff38,transparent 70%); }
+    button.btn.accent:hover::before { animation:action-shine .65s ease-out 1; }
+    @keyframes action-shine { to { left:110%; } }
+    button.btn:disabled { opacity:.55; cursor:not-allowed; }
+    .banner { border-radius:12px; }
+    .result-scroll { overflow-x:auto; }
+    .comp-table { min-width:480px; }
+    .author-footer { text-align:center; padding:28px 16px; margin-top:26px; background:var(--card); border:1px solid var(--border); border-radius:16px; break-inside:avoid; }
+    .author-credit { color:var(--muted); font-size:12px; letter-spacing:.055em; text-transform:uppercase; }
+    .author-name { display:block; color:var(--text); font-size:clamp(18px,3vw,24px); font-weight:700; margin:6px 0 10px; overflow-wrap:anywhere; }
+    .author-link { color:var(--primary); font-size:13px; font-weight:600; text-decoration:underline; text-underline-offset:3px; display:inline-flex; align-items:center; gap:6px; }
+    .author-link svg { width:16px; height:16px; }
+    .print-provenance { display:none; }
+    @media screen {
+      html[data-theme="dark"] { color-scheme:dark; --bg:#101820; --card:#17232d; --border:#3b4c5a; --primary:#b3e0ef; --primary-hover:#c8e8f4; --primary-light:#203e4b; --accent:#74d8c1; --accent-bg:#173c35; --text:#e6eef3; --muted:#b3c2cd; }
+      html[data-theme="dark"] header { background:#142b39; }
+      html[data-theme="dark"] .head-pill,html[data-theme="dark"] .assessee-meta,html[data-theme="dark"] tr.section-row td,html[data-theme="dark"] tr.total-row td { background:#1d2d38; border-color:var(--border); }
+      html[data-theme="dark"] .head-pill:has(input:checked) { background:var(--primary-light); }
+      html[data-theme="dark"] .panel-header,html[data-theme="dark"] .comp-table td,html[data-theme="dark"] .comp-table th { border-color:var(--border); }
+      html[data-theme="dark"] .step-tab.active .step-num,html[data-theme="dark"] .step-tab.completed .step-num,html[data-theme="dark"] button.btn { color:#10232d; }
+      html[data-theme="dark"] button.btn.secondary { background:var(--card); color:var(--primary); }
+      html[data-theme="dark"] button.btn.secondary:hover { background:var(--primary-light); }
+      html[data-theme="dark"] button.btn.accent:hover { background:#9cead9; }
+      html[data-theme="dark"] .banner { border-color:#367c6d; }
+      html[data-theme="dark"] .banner h2,html[data-theme="dark"] .banner p { color:#a6ead8; }
+      html[data-theme="dark"] .due-box { background:#1c3545; border-color:#47758e; }
+      html[data-theme="dark"] .due-box strong,html[data-theme="dark"] #dueDateReason,html[data-theme="dark"] #computedAgeBadge { color:#a8e2f4 !important; }
+      html[data-theme="dark"] .note-box { background:#392e18; color:#ffdfa0; border-color:#715b31; }
+      html[data-theme="dark"] tr.sub-row td:first-child { color:var(--muted); }
+      html[data-theme="dark"] #computationError { color:#ffb0b0 !important; }
+    }
+    @media (max-width:680px) {
+      .header-layout { flex-direction:column; gap:12px; }
+      .stepper { grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+      .step-tab { flex-direction:column; align-items:center; text-align:center; padding:9px 4px; gap:5px; }
+      .step-info strong { font-size:11px; }
+      .step-info span { display:none; }
+      .panel { padding:15px 12px; }
+      .nav-bar button { flex:1 1 100%; }
+    }
+    @media (prefers-reduced-motion:reduce) {
+      *,*::before,*::after { animation:none !important; transition:none !important; scroll-behavior:auto !important; }
+    }
+    @media print {
+      @page { margin:13mm; }
+      :root { --bg:#fff; --card:#fff; --text:#000; --muted:#444; --primary:#153f55; --primary-light:#e4f0f4; --border:#aab4bb; }
+      body { background:#fff; font-size:11pt; }
+      header { padding:0 0 10px; }
+      .header-actions { display:none !important; }
+      .wrapper { max-width:none; margin:12px 0 0; padding:0; }
+      .result-scroll { overflow:visible; }
+      .comp-table { min-width:0; font-size:10pt; }
+      .comp-table tr { break-inside:avoid; }
+      .comp-table thead { display:table-header-group; }
+      .comp-table td,.comp-table th { padding:5px 6px; }
+      .author-footer { border:1px solid #aaa; margin-top:16px; padding:12px 8px; background:#fff; }
+      .author-name { font-size:15pt; margin:4px 0; }
+      .author-credit,.author-link { font-size:9pt; }
+      .author-link svg { display:none; }
+      .author-link::after { content:" (" attr(href) ")"; font-weight:400; overflow-wrap:anywhere; }
+      .print-provenance { display:block; font-size:7pt; color:#555; margin-top:6px; overflow-wrap:anywhere; }
+    }
   </style>
 </head>
 <body>
   <header>
-    <h1>Income-tax Act, 2025 — Tax Regime Comparison &amp; Computation Sheet</h1>
-    <p>Tax Year 2026–27 (AY 2027–28) • Old Regime vs. New Regime (Section 202)</p>
+    <div class="header-layout">
+      <div><h1>Income-tax Act, 2025 — Tax Regime Comparison &amp; Computation Sheet</h1>
+      <p>Tax Year 2026–27 • Old Regime vs. New Regime (Section 202)</p></div>
+      <div class="header-actions"><span class="version-label" id="versionLabel"></span><button class="theme-toggle" id="themeToggle" type="button" aria-pressed="false">Dark mode</button></div>
+    </div>
   </header>
 
   <div class="wrapper">
@@ -724,7 +813,7 @@
           <span>Statement of Total Income &amp; Tax Liability (TY 2026–27)</span>
           <span style="font-size:12px; color:var(--muted);">Amounts in ₹</span>
         </div>
-        <table class="comp-table">
+        <div class="result-scroll" tabindex="0" role="region" aria-label="Tax comparison table"><table class="comp-table">
           <thead>
             <tr>
               <th>Particulars</th>
@@ -733,21 +822,60 @@
             </tr>
           </thead>
           <tbody id="compBody"></tbody>
-        </table>
+        </table></div>
         <div id="carryForwardNote" class="note-box hidden"></div>
       </div>
 
       <div class="nav-bar">
         <button type="button" class="btn secondary" data-goto="2">← Edit Income &amp; Deductions</button>
-        <button type="button" class="btn" onclick="window.print()">Print / Save Computation PDF</button>
+        <button type="button" class="btn" id="printReport" disabled>Print / Save Computation PDF</button>
       </div>
     </section>
+    <footer class="author-footer" id="authorFooter">
+      <div class="author-credit" id="authorCredit"></div>
+      <strong class="author-name" id="authorName"></strong>
+      <a class="author-link" id="authorLinkedin" target="_blank" rel="noopener noreferrer">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M5 3a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM3 9h4v12H3zm6 0h4v2a4 4 0 0 1 7 3v7h-4v-6c0-3-3-3-3 0v6H9z"/></svg>
+        Connect on LinkedIn
+      </a>
+      <div class="print-provenance" id="reportProvenance"></div>
+    </footer>
   </div>
 
   <script type="module">
     import { runTaxComparison } from './src/engine.js';
     import { getTaxRules } from './src/rules/ty-2026-27.js';
     import { computePresumptiveProfit } from './src/presumptive.js';
+    import { AUTHOR, authorDisplayName } from './src/author.js';
+
+    document.querySelector('meta[name="author"]').content = authorDisplayName();
+    document.getElementById('authorCredit').textContent = AUTHOR.credit;
+    document.getElementById('authorName').textContent = authorDisplayName();
+    document.getElementById('authorLinkedin').href = AUTHOR.linkedin;
+    document.getElementById('versionLabel').textContent = 'V1 preview';
+    document.getElementById('authorFooter').dataset.provenance = AUTHOR.provenance;
+    document.getElementById('reportProvenance').textContent = 'Build ' + AUTHOR.version + ' · Origin ' + AUTHOR.provenance;
+    const themeToggle = document.getElementById('themeToggle');
+    const systemTheme = matchMedia('(prefers-color-scheme: dark)');
+    let explicitTheme = null;
+    try { const saved = localStorage.getItem('tax-ui-theme'); if (saved === 'light' || saved === 'dark') explicitTheme = saved; } catch {}
+    function applyTheme() {
+      const dark = explicitTheme ? explicitTheme === 'dark' : systemTheme.matches;
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      themeToggle.setAttribute('aria-pressed', String(dark));
+      themeToggle.textContent = dark ? 'Light mode' : 'Dark mode';
+    }
+    applyTheme();
+    themeToggle.addEventListener('click', () => {
+      explicitTheme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+      try { localStorage.setItem('tax-ui-theme', explicitTheme); } catch {}
+      applyTheme();
+    });
+    systemTheme.addEventListener('change', applyTheme);
+    document.getElementById('printReport').addEventListener('click', () => {
+      render();
+      if (!document.getElementById('printReport').disabled) window.print();
+    });
 
     const fmt = (n) => (n === '' || n === null || n === undefined)
       ? ''
@@ -772,6 +900,7 @@
       document.querySelectorAll('.step-tab').forEach(btn => {
         const s = Number(btn.dataset.step);
         btn.classList.toggle('active', s === currentStep);
+        if(s === currentStep) btn.setAttribute('aria-current','step'); else btn.removeAttribute('aria-current');
         btn.classList.toggle('completed', s < currentStep);
       });
       render();
@@ -928,11 +1057,14 @@
       try {
         renderComputation();
         document.getElementById('computationError').textContent = '';
+        document.getElementById('printReport').disabled = false;
       } catch (error) {
         document.getElementById('computationError').textContent = error.message || 'Computation unavailable.';
         document.getElementById('verdictTitle').textContent = 'Computation unavailable';
         document.getElementById('verdictSubtitle').textContent = error.message || 'Review the inputs.';
         document.getElementById('compBody').textContent = '';
+        document.getElementById('pdfAssesseeHeader').textContent = '';
+        document.getElementById('printReport').disabled = true;
         document.getElementById('carryForwardNote').classList.add('hidden');
       }
     }
@@ -1068,6 +1200,7 @@
       window.location.reload();
     });
 
+    document.querySelector('.step-tab.active').setAttribute('aria-current','step');
     render();
   </script>
 </body>
