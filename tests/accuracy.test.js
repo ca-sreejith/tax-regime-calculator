@@ -109,5 +109,7 @@ const cases = [
   ,['mixed surcharge above 2Cr with capped income old',()=>assert.equal(tax({...income(15000000),...gain('stcg196',10000000)},'old'),7549750)]
   ,['mixed surcharge above 2Cr with capped income new',()=>assert.equal(tax({...income(15000000),...gain('stcg196',10000000)},'new'),7271680)]
   ,['mixed surcharge near threshold is rejected',()=>assert.throws(()=>calc({...income(4000000),...gain('stcg196',1010000)}))]
+  ,['deposit-interest set-off needs allocation',()=>assert.throws(()=>calc({salary:{enabled:true,gross:1500000},pgbp:{enabled:true,mode:'normal',netProfit:-10000},otherSources:{enabled:true,savingsInterest:10000}}),/Deposit-interest/)]
+  ,['enhanced mixed surcharge near ordinary-income threshold guarded',()=>assert.throws(()=>calc({...income(20000010),...gain('stcg196',20000000)}),/Mixed-income surcharge/)]
 ];
 for (const [name,fn] of cases) test(name,fn);
