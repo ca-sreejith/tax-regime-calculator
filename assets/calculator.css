@@ -1,0 +1,44 @@
+/* UI refresh reconciled with current main theme and validation. Tax engine unchanged. */
+.wrapper {max-width:1080px}
+.header-layout {max-width:1048px;margin:auto}
+.grid-2 {grid-template-columns:repeat(2,minmax(0,1fr))}
+.grid-3,.stepper {grid-template-columns:repeat(3,minmax(0,1fr))}
+.grid-2>div,.grid-3>div,.step-tab,.step-info {min-width:0}
+input[type=text],input[type=number],input[type=date],select {min-width:0;min-height:44px}
+input[type=number] {font-variant-numeric:tabular-nums}
+.tax-summary {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.tax-tile {background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px;min-width:0}
+.tax-tile.is-lower {border:2px solid var(--accent);padding:17px;background:var(--accent-bg)}
+.tax-tile-label {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-weight:650;color:var(--primary)}
+.tax-tile-value {font-size:clamp(23px,4vw,34px);font-weight:730;letter-spacing:-.035em;font-variant-numeric:tabular-nums;margin:10px 0 2px;overflow-wrap:anywhere}
+.tile-tag {font-size:11px;color:var(--accent);font-weight:700}
+.tax-tile-sub,.scope-note,.privacy-note {font-size:12px;color:var(--muted)}
+.comparison-scale {height:6px;background:var(--border);border-radius:4px;margin:14px 0 3px;overflow:hidden}
+.comparison-scale span {display:block;height:100%;background:var(--muted);border-radius:4px}
+.is-lower .comparison-scale span {background:var(--accent)}
+.banner.is-invalid {border-color:#d88b8b;background:#fff3f3;border-left-color:#a32424}
+.banner.is-invalid h2,.banner.is-invalid p {color:#882b2b}
+#computationError:empty {display:none}
+.scope-note a {color:var(--primary)}
+.privacy-note {margin:20px 0 0}
+@media screen {
+html[data-theme=dark] .banner.is-invalid {background:#41282c;border-color:#aa6565}
+html[data-theme=dark] .banner.is-invalid h2,html[data-theme=dark] .banner.is-invalid p {color:#ffd2d2}
+}
+@media(max-width:680px){
+.grid-2,.grid-3 {grid-template-columns:minmax(0,1fr)}
+input[type=text],input[type=number],input[type=date],select {font-size:16px}
+.tax-summary {gap:8px}
+.tax-tile {padding:12px}
+.tax-tile.is-lower {padding:11px}
+.tax-tile-value {font-size:clamp(19px,5.7vw,28px)}
+.tax-tile-label,.tax-tile-sub {font-size:12px}
+}
+@media print {
+@page {size:A4}
+.privacy-note,.comparison-scale {display:none!important}
+.tax-summary {break-inside:avoid}
+.tax-tile,.tax-tile.is-lower {background:white;border:1px solid #aaa;padding:10px}
+.tax-tile-value {font-size:18pt}
+.scope-note {color:#333}
+}

@@ -9,7 +9,7 @@ const server=createServer(async(req,res)=>{
   const path=resolve(root,'.'+new URL(req.url,'http://localhost').pathname);
   if(!path.startsWith(root+'/')) {res.writeHead(403);res.end();return;}
   const data=await readFile(path);
-  res.setHeader('content-type',extname(path)==='.js'?'text/javascript':'text/html; charset=utf-8');
+  res.setHeader('content-type',extname(path)==='.js'?'text/javascript':extname(path)==='.css'?'text/css; charset=utf-8':'text/html; charset=utf-8');
   res.end(data);
  } catch {res.writeHead(404);res.end();}
 });
@@ -33,6 +33,8 @@ try{
  const output=async()=>page.locator('#compBody').textContent();
  const fail=async()=>assert.match(await page.locator('#verdictTitle').textContent(),/Computation unavailable/);
  await fail();
+ assert.equal(await page.locator('#salEnabled').isChecked(),false);
+ assert.equal(await page.locator('#osEnabled').isChecked(),true);
  assert.equal(await page.locator('#printReport').isDisabled(),true);
  assert.equal(await page.locator('#versionLabel').count(),0);
  await page.locator('[data-goto="2"]').first().click();
@@ -47,7 +49,7 @@ try{
  assert.equal(await page.locator('#help-dob').isVisible(),false);
  await change({residentialStatus:'resident',dob:'2099-01-01'});
  assert.match(await page.locator('#dobError').textContent(),/future/);
- await change({dob:'1990-01-01',salEnabled:false});
+ await change({dob:'1990-01-01',salEnabled:false,osEnabled:false});
  assert.match(await page.locator('#headError').textContent(),/Select at least one/);
  await change({noIncomeConfirmed:true});
  assert.equal(await page.locator('#headError').isVisible(),false);
@@ -65,6 +67,11 @@ try{
  await page.locator('[data-goto="3"]').click();
  assert.equal(await page.locator('#step3').isVisible(),true);
  assert.match(await output(),/26,000/);
+ assert.equal(await page.locator('#newTaxValue').textContent(),'₹26,000');
+ assert.equal(await page.locator('#oldTaxValue').textContent(),'₹1,95,000');
+ assert.equal(await page.locator('#newTaxTag').textContent(),'Lower tax');
+ assert.equal(await page.locator('#taxSummary').isVisible(),true);
+ assert.equal(await page.locator('[aria-current="step"]').count(),1);
  await change({residentialStatus:'rnor'});
  assert.match(await page.locator('#pdfAssesseeHeader').textContent(),/RNOR/);
  await change({residentialStatus:'resident'});
@@ -82,6 +89,9 @@ try{
  assert.match(await output(),/2,01,240/);
  await change({hraEligible:false});
  await fail();
+ assert.equal(await page.locator('#taxSummary').isVisible(),false);
+ assert.equal(await page.locator('#oldTaxValue').textContent(),'—');
+ assert.equal(await page.locator('#printReport').isDisabled(),true);
  assert.equal(await output(),'');
  await change({hraEligible:true,filingCategory:'transferPricing'});
  assert.match(await page.locator('#dueDateText').textContent(),/30 November 2027/);

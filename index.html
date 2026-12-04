@@ -403,6 +403,7 @@
       body[data-computation-valid="false"] #step3 .panel { display:none !important; }
     }
   </style>
+  <link rel="stylesheet" href="./assets/calculator.css" />
 </head>
 <body>
   <header>
@@ -451,10 +452,10 @@
         <div class="grid-2">
           <div>
             <label for="taxpayerName">Name of the Assessee (optional · printed on PDF)</label>
-            <input type="text" id="taxpayerName" maxlength="100" autocomplete="name" placeholder="e.g. Rahul Sharma" />
+            <input type="text" id="taxpayerName" maxlength="100" autocomplete="name" placeholder="e.g. Mr. Sreejith S" />
           </div>
           <div>
-            <label for="residentialStatus">Residential Status</label>
+            <label for="residentialStatus">Residential Status (required)</label>
             <select id="residentialStatus" required>
               <option value="" selected disabled>Select residential status</option>
               <option value="resident">Resident and ordinarily resident</option>
@@ -479,18 +480,18 @@
           <span style="font-size:12px; color:var(--muted);">Determines Step 2 inputs &amp; ITR Due Date</span>
         </div>
         <div class="grid-3">
-          <label class="head-pill"><input type="checkbox" id="salEnabled" checked /> 1. Salaries</label>
+          <label class="head-pill"><input type="checkbox" id="salEnabled" /> 1. Salaries</label>
           <label class="head-pill"><input type="checkbox" id="hpEnabled" /> 2. House Property</label>
           <label class="head-pill"><input type="checkbox" id="pgbpEnabled" /> 3. Business / Profession</label>
           <label class="head-pill"><input type="checkbox" id="cgEnabled" /> 4. Capital Gains</label>
-          <label class="head-pill"><input type="checkbox" id="osEnabled" /> 5. Other Sources</label>
+          <label class="head-pill"><input type="checkbox" id="osEnabled" checked /> 5. Other Sources</label>
         </div>
 
         <div class="zero-income"><label class="toggle-label"><input type="checkbox" id="noIncomeConfirmed" /> I have no income under any of these heads</label></div>
         <p class="field-error" id="headError" hidden></p>
         <!-- Conditional Sub-Questions when Salary or PGBP is selected -->
         <div id="conditionalProfileGrid" class="grid-2" style="margin-top:14px;">
-          <div id="empTypeWrap">
+          <div id="empTypeWrap" class="hidden">
             <label for="employerType">Type of Employment (For Salary &amp; NPS Cap)</label>
             <select id="employerType">
               <option value="private" selected>Private / Other (10% Old / 14% New NPS)</option>
@@ -828,7 +829,11 @@
     <!-- ========================================================= -->
     <section id="step3" class="step-view">
       <p id="computationError" role="alert" style="color:#a32424;font-weight:600"></p>
-      <div id="verdictBanner" class="banner">
+      <div id="taxSummary" class="tax-summary hidden">
+        <div id="oldTaxTile" class="tax-tile"><div class="tax-tile-label">Old regime <span id="oldTaxTag" class="tile-tag"></span></div><div id="oldTaxValue" class="tax-tile-value">—</div><div class="tax-tile-sub">Annual tax including cess</div><div class="comparison-scale" aria-hidden="true"><span id="oldTaxBar"></span></div></div>
+        <div id="newTaxTile" class="tax-tile"><div class="tax-tile-label">New regime <span id="newTaxTag" class="tile-tag"></span></div><div id="newTaxValue" class="tax-tile-value">—</div><div class="tax-tile-sub">Annual tax including cess · Sec 202</div><div class="comparison-scale" aria-hidden="true"><span id="newTaxBar"></span></div></div>
+      </div>
+      <div id="verdictBanner" class="banner" aria-live="polite">
         <h2 id="verdictTitle">Computing...</h2>
         <p id="verdictSubtitle"></p>
       </div>
@@ -850,6 +855,7 @@
           <tbody id="compBody"></tbody>
         </table></div>
         <div id="carryForwardNote" class="note-box hidden"></div>
+        <p class="scope-note">Estimate for supported tax scenarios only, before credits, interest and fees. Verify eligibility to elect a regime separately. <a href="https://github.com/ca-sreejith/tax-regime-calculator/blob/main/README.md">Scope and limitations</a>.</p>
       </div>
 
       <div class="nav-bar">
@@ -857,6 +863,7 @@
         <button type="button" class="btn" id="printReport" disabled>Print / Save Computation PDF</button>
       </div>
     </section>
+    <p class="privacy-note">Privacy: tax inputs are processed in your browser and are not sent to a server.</p>
     <footer class="author-footer" id="authorFooter">
       <div class="author-credit" id="authorCredit"></div>
       <strong class="author-name" id="authorName"></strong>
@@ -1153,6 +1160,7 @@
         document.getElementById('computationError').textContent = '';
         document.getElementById('incomeError').hidden = true;
         document.getElementById('printReport').disabled = false;
+        document.getElementById('verdictBanner').classList.remove('is-invalid');
         document.body.dataset.computationValid='true';
       } catch (error) {
         document.getElementById('computationError').textContent = error.message || 'Computation unavailable.';
@@ -1161,6 +1169,9 @@
         document.getElementById('compBody').textContent = '';
         document.getElementById('pdfAssesseeHeader').textContent = '';
         document.getElementById('printReport').disabled = true;
+        document.getElementById('taxSummary').classList.add('hidden');
+        document.getElementById('verdictBanner').classList.add('is-invalid');
+        for(const regime of ['old','new']) { document.getElementById(regime+'TaxValue').textContent='—'; document.getElementById(regime+'TaxTag').textContent=''; document.getElementById(regime+'TaxBar').style.width='0%'; document.getElementById(regime+'TaxTile').classList.remove('is-lower'); }
         document.body.dataset.computationValid='false';
         if(!document.getElementById('incomeError').hidden) document.getElementById('incomeError').textContent=error.message||'Review your income details.';
         document.getElementById('carryForwardNote').classList.add('hidden');
@@ -1180,6 +1191,16 @@
         : `${Math.abs(dueInfo.diffDays)} days past due`;
 
       const res = runTaxComparison(gatherInputs());
+      document.getElementById('taxSummary').classList.remove('hidden');
+      const maximumTax = Math.max(res.old.finalTax,res.new.finalTax,1);
+      for(const regime of ['old','new']) {
+        const value=res[regime].finalTax;
+        const lower=res.comparison.recommendedRegime===regime;
+        document.getElementById(regime+'TaxTile').classList.toggle('is-lower',lower);
+        document.getElementById(regime+'TaxValue').textContent='₹'+fmt(value);
+        document.getElementById(regime+'TaxTag').textContent=lower?'Lower tax':'';
+        document.getElementById(regime+'TaxBar').style.width=(100*value/maximumTax)+'%';
+      }
 
       const statusLabel={resident:'Resident and ordinarily resident (ROR)',rnor:'Resident but not ordinarily resident (RNOR)','non-resident':'Non-Resident'}[document.getElementById('residentialStatus').value];
 
