@@ -63,5 +63,14 @@ const cases = [
  ['year configuration immutable',()=>assert.ok(Object.isFrozen(getTaxRules().new.slabs))],
  ['negative salary rejected',()=>assert.throws(()=>calc(salary(-1)))],
  ['nonresident dividend rejected',()=>assert.throws(()=>calc({residentialStatus:'non-resident',otherSources:{enabled:true,dividend:100000}}))]
+  ,['brought-forward business loss only against business',()=>{const r=calc({...salary(1500000),pgbp:{enabled:true,netProfit:100000},broughtForward:{old:{business:200000,eligible:true},new:{business:200000,eligible:true}}});assert.equal(r.old.totalIncome,1450000);assert.equal(r.broughtForward.old.remaining.business,100000)}]
+  ,['brought-forward house loss only against house income',()=>{const r=calc({...salary(1500000),houseProperty:{enabled:true,type:'letout',netAnnualRent:200000,interest:40000},broughtForward:{old:{house:150000,eligible:true},new:{house:150000,eligible:true}}});assert.equal(r.old.totalIncome,1450000);assert.equal(r.broughtForward.old.remaining.house,50000)}]
+  ,['brought-forward LTCL cannot reduce STCG',()=>{const r=calc({...gain('stcg196',800000),broughtForward:{old:{longCapital:200000,eligible:true},new:{longCapital:200000,eligible:true}}});assert.equal(r.old.totalIncome,800000);assert.equal(r.broughtForward.old.remaining.longCapital,200000)}]
+  ,['brought-forward STCL can reduce LTCG',()=>{const r=calc({...gain('ltcg198',800000),broughtForward:{old:{shortCapital:200000,eligible:true},new:{shortCapital:200000,eligible:true}}});assert.equal(r.new.totalIncome,600000)}]
+  ,['unconfirmed brought-forward losses rejected',()=>assert.throws(()=>calc({broughtForward:{old:{house:10000}}}))]
+  ,['unsupported scenario rejected',()=>assert.throws(()=>calc({unsupportedScenario:true}))]
+  ,['string numeric input rejected',()=>assert.throws(()=>calc(salary('1500000')))]
+  ,['head reconciliation across ordinary business loss',()=>{const r=calc({...salary(1500000),otherSources:{enabled:true,other:50000},pgbp:{enabled:true,netProfit:-200000}});assert.equal(Object.values(r.old.headBreakdown).reduce((a,b)=>a+b,0),r.old.grossTotalIncome)}]
+  ,['head reconciliation across property and special gains',()=>{const r=calc({...gain('stcg196',800000),houseProperty:{enabled:true,type:'self',interest:200000}});assert.equal(Object.values(r.old.headBreakdown).reduce((a,b)=>a+b,0),r.old.grossTotalIncome)}]
 ];
 for (const [name,fn] of cases) test(name,fn);
