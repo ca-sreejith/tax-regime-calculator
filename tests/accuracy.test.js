@@ -85,5 +85,11 @@ const cases = [
   ,['unverified uninsured medical expenses rejected',()=>assert.throws(()=>calc({...salary(1500000),deductions:{parentsSenior:true,sec126ParentsMedExp:10000}}))]
   ,['Agniveer requires verified salary inclusion',()=>assert.throws(()=>calc({...salary(1500000),deductions:{sec125_2:10000}}))]
   ,['Agniveer eligible in both regimes',()=>{const r=calc({...salary(1500000),deductions:{sec125_2:10000,agniveerVerified:true}});assert.deepEqual([r.deductions.totalOldRaw,r.deductions.totalNewRaw],[10000,10000])}]
+  ,['Section 194 VDA 30 percent with new rebate restricted',()=>assert.equal(tax({otherSources:{enabled:true,vdaTaxableGain:100000,specialIncomeVerified:true}},'new'),31200)]
+  ,['Section 194 old rebate for ordinary eligible resident',()=>assert.equal(tax({otherSources:{enabled:true,lotteryWinnings:100000,specialIncomeVerified:true}},'old'),18200)]
+  ,['Section 194 new regime mixed normal income below rebate threshold',()=>assert.equal(tax({otherSources:{enabled:true,other:800000,onlineGamingNetWinnings:100000,specialIncomeVerified:true}},'new'),31200)]
+  ,['Section 194 income not offset by Chapter VIII deductions',()=>assert.equal(tax({otherSources:{enabled:true,vdaTaxableGain:100000,specialIncomeVerified:true},deductions:{sec123:150000}},'new'),31200)]
+  ,['Section 194 unverified inputs rejected',()=>assert.throws(()=>calc({otherSources:{enabled:true,vdaTaxableGain:100000}}))]
+  ,['Section 194 with property guard',()=>assert.throws(()=>calc({otherSources:{enabled:true,vdaTaxableGain:100000,specialIncomeVerified:true},houseProperty:{enabled:true,type:'self',interest:100000}}))]
 ];
 for (const [name,fn] of cases) test(name,fn);
