@@ -4,6 +4,7 @@ import { TY2026, getTaxRules } from './rules/ty-2026-27.js';
 // special-rate capital gains, Sec 156 rebate, surcharge marginal relief, and exact breakeven.
 
 import { roundSec516 } from './rounding.js';
+import { applyBroughtForwardLosses } from './brought-forward.js';
 import { netCapitalLosses, netOrdinaryBusinessLoss } from './current-losses.js';
 import { computePresumptiveProfit } from './presumptive.js';
 import { getStatutoryAge, getOldRegimeSlabs, getNewRegimeSlabs, computeProgressiveTax } from './tax-slabs.js';
@@ -201,6 +202,7 @@ function solveExactBreakevenDeduction(baseOldParams, targetNewTax, maxAdditional
 export function runTaxComparison(input) {
   if (!input || typeof input !== 'object') throw new TypeError('Missing taxpayer inputs.');
   const rules = getTaxRules(input.taxYear);
+  if (input.unsupportedScenario === true) throw new RangeError('This income/deduction scenario is outside verified calculator coverage.');
   if (!['resident','non-resident','rnor'].includes(input.residentialStatus ?? 'resident')) throw new RangeError('Unknown residential status.');
   const isResident = input.residentialStatus !== 'non-resident';
   const age = input.dob ? getStatutoryAge(input.dob) : input.age;
@@ -213,6 +215,7 @@ export function runTaxComparison(input) {
     const group = input[key] || {};
     if (key !== 'deductions' && !group.enabled) continue;
     for (const [field,value] of Object.entries(group)) {
+      if (typeof value === 'string' && !['employerType','type','mode'].includes(field)) throw new TypeError(field + ': expected numeric or boolean input.');
       const signed = (key === 'pgbp' && ['netProfit','netProfitNew'].includes(field)) || (key === 'capitalGains' && ['otherStcg','stcg196','ltcg198','ltcg197Other'].includes(field));
       if (typeof value === 'number' && (!Number.isFinite(value) || (!signed && value < 0) || Math.abs(value) > Number.MAX_SAFE_INTEGER)) {
         throw new RangeError(field + ': negative, non-finite or oversized amounts are unsupported. Loss cases require separate verification.');
@@ -323,8 +326,10 @@ export function runTaxComparison(input) {
   if (input.houseProperty?.enabled && netPgbp < 0 && (hpResult.oldHpLossSetOff > 0 || hpResult.oldHpLossCarryForward > 0)) throw new RangeError('Concurrent house property and business losses require separate verification.');
   const businessOld = applyBusinessLoss(oldParams);
   const businessNew = applyBusinessLoss(newParams);
-  const oldResult = computeSingleRegime(businessOld.params);
-  const newResult = computeSingleRegime(businessNew.params);
+  const bfOld = applyBroughtForwardLosses(businessOld.params,input.broughtForward?.old);
+  const bfNew = applyBroughtForwardLosses(businessNew.params,input.broughtForward?.new);
+  const oldResult = computeSingleRegime(bfOld.params);
+  const newResult = computeSingleRegime(bfNew.params);
 
   const taxDiff = oldResult.finalTax - newResult.finalTax;
   const recommendedRegime = taxDiff < 0 ? 'old' : (taxDiff > 0 ? 'new' : 'tie');
@@ -335,7 +340,7 @@ export function runTaxComparison(input) {
   let breakevenPossible = true;
   // A hypothetical deduction changes allocation in complex cases. Omit the
   // breakeven rather than assert a legally or mathematically unverified figure.
-  if (oldResult.finalTax > newResult.finalTax && (cg.enabled || dividendIncome > 0 || hpResult.oldHpIncome < 0 || netPgbp < 0 || netPgbpNew < 0)) {
+  if (oldResult.finalTax > newResult.finalTax && (cg.enabled || dividendIncome > 0 || hpResult.oldHpIncome < 0 || netPgbp < 0 || netPgbpNew < 0 || input.broughtForward)) {
     breakevenPossible = null;
     additionalDeductionNeeded = null;
   } else if (oldResult.finalTax > newResult.finalTax) {
@@ -351,6 +356,7 @@ export function runTaxComparison(input) {
 
   return {
     meta: { isResident, age, taxYear: rules.id },
+    broughtForward:{old:{remaining:bfOld.remaining,used:bfOld.used},new:{remaining:bfNew.remaining,used:bfNew.used}},
     capitalLosses,
     businessLosses: {oldCarryForward:businessOld.carryForward,newCarryForward:businessNew.carryForward,oldSetOff:businessOld.setOff,newSetOff:businessNew.setOff},
     businessBreakdown: { old: netPgbp, new: netPgbpNew },
