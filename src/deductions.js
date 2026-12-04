@@ -1,3 +1,4 @@
+import { TY2026 } from './rules/ty-2026-27.js';
 // Chapter VIII Deductions (Income-tax Act, 2025 — Sections 122 to 154)
 // Computes statutory caps and returns an itemized breakdown for the final computation sheet.
 export function computeDeductions(params) {
@@ -13,10 +14,10 @@ export function computeDeductions(params) {
   const isSenior = isResident && age >= 60;
 
   // 1. Sec 123 / Sch XV (old 80C): Max ₹1,50,000 (Old Regime only)
-  const sec123 = Math.min(150000, Math.max(0, ch8Inputs.sec123 || 0));
+  const sec123 = Math.min(TY2026.deductions.investment, Math.max(0, ch8Inputs.sec123 || 0));
 
   // 2. Sec 124(3) (old 80CCD(1B)): Self / Minor NPS Tier-I max ₹50,000 (Old Regime only)
-  const sec124_3 = Math.min(50000, Math.max(0, ch8Inputs.sec124_3 || 0));
+  const sec124_3 = Math.min(TY2026.deductions.selfNps, Math.max(0, ch8Inputs.sec124_3 || 0));
 
   // 3. Sec 124(1)/(2) (old 80CCD(2)): Employer NPS capped at 14% (Govt) or 10% Old / 14% New (Other)
   const eligibleNpsSalary = Math.max(0, salaryInputs.npsEligibleSalary || 0);
@@ -32,8 +33,8 @@ export function computeDeductions(params) {
 
   // 5. Sec 126 (old 80D): Health Insurance & Uninsured Senior Citizen Medical Expenditure
   const selfSenior = isSenior || Boolean(ch8Inputs.spouseSenior);
-  const selfCap = selfSenior ? 50000 : 25000;
-  const parentsCap = ch8Inputs.parentsSenior ? 50000 : 25000;
+  const selfCap = selfSenior ? TY2026.deductions.seniorHealth : TY2026.deductions.health;
+  const parentsCap = ch8Inputs.parentsSenior ? TY2026.deductions.seniorHealth : TY2026.deductions.health;
 
   const selfEligible = (ch8Inputs.sec126Self || 0) + (selfSenior ? (ch8Inputs.sec126SelfMedExp || 0) : 0);
   const parentsEligible = (ch8Inputs.sec126Parents || 0) + (ch8Inputs.parentsSenior ? (ch8Inputs.sec126ParentsMedExp || 0) : 0);
@@ -51,8 +52,8 @@ export function computeDeductions(params) {
   const savingsInt = Math.max(0, osInputs.savingsInterest || 0);
   const eligibleDepositFdInt = Math.max(0, osInputs.fdInterest || 0);
   const sec153 = isSenior
-    ? Math.min(50000, savingsInt + eligibleDepositFdInt)
-    : Math.min(10000, savingsInt);
+    ? Math.min(TY2026.deductions.seniorInterest, savingsInt + eligibleDepositFdInt)
+    : Math.min(TY2026.deductions.savingsInterest, savingsInt);
 
   // 8. Other Chapter VIII (Sec 127/128/130/134/154)
   const otherCh8 = Math.max(0, ch8Inputs.otherCh8 || 0);
