@@ -30,6 +30,7 @@ export function computeDeductions(params) {
 
   // 4. Sec 125(2) (old 80CCH): Central Govt Agniveer contribution (Allowed in BOTH regimes)
   const sec125_2 = Math.max(0, ch8Inputs.sec125_2 || 0);
+  if (sec125_2>0 && (ch8Inputs.agniveerVerified!==true || sec125_2>(salaryInputs.gross||0))) throw new RangeError('Confirm eligible government Agniveer contribution included in gross salary.');
 
   // 5. Sec 126 (old 80D): Health Insurance & Uninsured Senior Citizen Medical Expenditure
   const selfSenior = isSenior || Boolean(ch8Inputs.spouseSenior);
@@ -38,13 +39,18 @@ export function computeDeductions(params) {
 
   const selfEligible = (ch8Inputs.sec126Self || 0) + (selfSenior ? (ch8Inputs.sec126SelfMedExp || 0) : 0);
   const parentsEligible = (ch8Inputs.sec126Parents || 0) + (ch8Inputs.parentsSenior ? (ch8Inputs.sec126ParentsMedExp || 0) : 0);
-  const sec126 = Math.min(selfCap, Math.max(0, selfEligible)) + Math.min(parentsCap, Math.max(0, parentsEligible));
+  if ((ch8Inputs.sec126SelfMedExp || 0)>0 && ch8Inputs.selfUninsuredVerified!==true) throw new RangeError('Verify uninsured senior family medical expenditure and eligible non-cash payment.');
+  if ((ch8Inputs.sec126ParentsMedExp || 0)>0 && ch8Inputs.parentsUninsuredVerified!==true) throw new RangeError('Verify uninsured senior parent medical expenditure and eligible non-cash payment.');
+  const selfBase = Math.min(selfCap, Math.max(0, selfEligible));
+  const parentsBase = Math.min(parentsCap, Math.max(0, parentsEligible));
+  const preventive = Math.min(5000, Math.min(selfCap-selfBase,ch8Inputs.sec126SelfPreventive||0)+Math.min(parentsCap-parentsBase,ch8Inputs.sec126ParentsPreventive||0));
+  const sec126 = selfBase + parentsBase + preventive;
 
   // 6. Sec 129 (old 80E), Sec 133 (old 80G), Sec 146 (old 80JJAA - allowed in BOTH if eligible)
   const sec129 = Math.max(0, ch8Inputs.sec129 || 0);
   const sec133 = Math.max(0, ch8Inputs.sec133 || 0);
   const sec146 = pgbpEnabled ? Math.max(0, ch8Inputs.sec146 || 0) : 0;
-  if ((ch8Inputs.sec146 || 0) > 0 && !pgbpEnabled) throw new RangeError('Section 146 requires eligible business income.');
+  if ((ch8Inputs.sec146 || 0) > 0 && (!pgbpEnabled || ch8Inputs.sec146Verified!==true)) throw new RangeError('Section 146 requires independently verified eligible business deduction.');
   if ((ch8Inputs.sec126SelfMedExp || 0) > 0 && !selfSenior) throw new RangeError('Medical expenditure requires an eligible senior citizen.');
   if ((ch8Inputs.sec126ParentsMedExp || 0) > 0 && !ch8Inputs.parentsSenior) throw new RangeError('Parents medical expenditure requires an eligible senior citizen.');
 
