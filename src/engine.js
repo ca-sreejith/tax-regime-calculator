@@ -1,3 +1,4 @@
+import { TY2026, getTaxRules } from './rules/ty-2026-27.js';
 // Master Computation Engine (Income-tax Act, 2025 — Tax Year 2026–27)
 // Integrates rounding, slabs, house property loss set-off, Chapter VIII deductions,
 // special-rate capital gains, Sec 156 rebate, surcharge marginal relief, and exact breakeven.
@@ -142,7 +143,7 @@ function computeSingleRegime({
 
   // 6. Health & Education Cess @ 4% + Section 516 Rounding
   const taxBeforeCess = rebateResult.taxAfterRebate + surchargeResult.netSurcharge;
-  const cess = taxBeforeCess * 0.04;
+  const cess = taxBeforeCess * TY2026.cess;
   const exactTotalTax = taxBeforeCess + cess;
   const finalTax = roundSec516(exactTotalTax);
 
@@ -199,6 +200,7 @@ function solveExactBreakevenDeduction(baseOldParams, targetNewTax, maxAdditional
 
 export function runTaxComparison(input) {
   if (!input || typeof input !== 'object') throw new TypeError('Missing taxpayer inputs.');
+  const rules = getTaxRules(input.taxYear);
   if (!['resident','non-resident','rnor'].includes(input.residentialStatus ?? 'resident')) throw new RangeError('Unknown residential status.');
   const isResident = input.residentialStatus !== 'non-resident';
   const age = input.dob ? getStatutoryAge(input.dob) : input.age;
@@ -223,8 +225,8 @@ export function runTaxComparison(input) {
   const grossSalary = sal.enabled ? Math.max(0, sal.gross || 0) : 0;
   // User supplies the legally eligible old-regime-only exemption, not gross HRA.
   const exemptionOld = sal.enabled ? Math.min(grossSalary, Math.max(0, sal.oldRegimeExemption || 0)) : 0;
-  const stdDedOld = sal.enabled ? Math.min(50000, grossSalary - exemptionOld) : 0;
-  const stdDedNew = sal.enabled ? Math.min(75000, grossSalary) : 0;
+  const stdDedOld = sal.enabled ? Math.min(rules.old.standardDeduction, grossSalary - exemptionOld) : 0;
+  const stdDedNew = sal.enabled ? Math.min(rules.new.standardDeduction, grossSalary) : 0;
   // Entertainment allowance deduction is not included in Section 19 for TY 2026-27.
   const entAllowanceOld = 0;
   const profTaxOld = sal.enabled ? Math.min(2500, Math.max(0, sal.professionalTax || 0)) : 0;
@@ -263,8 +265,8 @@ export function runTaxComparison(input) {
   const dividendIncome = os.enabled ? Math.max(0, os.dividend || 0) : 0;
   const otherOs = os.enabled ? Math.max(0, os.other || 0) : 0;
   const familyPension = os.enabled ? Math.max(0, os.familyPension || 0) : 0;
-  const familyPensionDedOld = Math.min(familyPension / 3, 15000);
-  const familyPensionDedNew = Math.min(familyPension / 3, 25000);
+  const familyPensionDedOld = Math.min(familyPension / 3, rules.familyPension.old);
+  const familyPensionDedNew = Math.min(familyPension / 3, rules.familyPension.new);
   const normalOsIncome = savingsInterest + fdInterest + otherOs;
   if (!isResident && dividendIncome > 0) throw new RangeError('Non-resident dividend rates and treaty relief are not supported.');
   if (sal.enabled && ((sal.npsEligibleSalary || 0) > grossSalary || (sal.employerNps || 0) > grossSalary || (sal.oldRegimeExemption || 0) > grossSalary)) throw new RangeError('Salary exemption, employer NPS and eligible salary must not exceed gross salary.');
@@ -348,7 +350,7 @@ export function runTaxComparison(input) {
   }
 
   return {
-    meta: { isResident, age, taxYear: '2026-27' },
+    meta: { isResident, age, taxYear: rules.id },
     capitalLosses,
     businessLosses: {oldCarryForward:businessOld.carryForward,newCarryForward:businessNew.carryForward,oldSetOff:businessOld.setOff,newSetOff:businessNew.setOff},
     businessBreakdown: { old: netPgbp, new: netPgbpNew },
