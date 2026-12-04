@@ -631,7 +631,7 @@
             <input type="number" id="sec129" value="0" min="0" />
           </div>
           <div>
-            <label for="sec133">Sec 133 (old 80G) Eligible Donations (₹)</label>
+            <label for="sec133">Sec 133 (old 80G) Net eligible deduction after statutory limits (₹)</label>
             <input type="number" id="sec133" value="0" min="0" />
           </div>
           <div>
@@ -639,7 +639,7 @@
             <input type="number" id="sec125_2" value="0" min="0" />
           </div>
           <div>
-            <label for="otherCh8">Other Chapter VIII Deductions (₹)</label>
+            <label for="otherCh8">Other Chapter VIII — independently verified eligible deductions (₹)</label>
             <input type="number" id="otherCh8" value="0" min="0" />
           </div>
         </div>
@@ -655,6 +655,7 @@
     <!-- FUNCTION 3: TAX COMPUTATION & COMPARISON                  -->
     <!-- ========================================================= -->
     <section id="step3" class="step-view">
+      <p id="computationError" role="alert" style="color:#a32424;font-weight:600"></p>
       <div id="verdictBanner" class="banner">
         <h2 id="verdictTitle">Computing...</h2>
         <p id="verdictSubtitle"></p>
@@ -692,7 +693,14 @@
     const fmt = (n) => (n === '' || n === null || n === undefined)
       ? ''
       : Math.round(n).toLocaleString('en-IN');
-    const num = (id) => parseFloat(document.getElementById(id).value) || 0;
+    const num = (id) => {
+      const el = document.getElementById(id);
+      if (el.validity.badInput) throw new RangeError('Invalid numeric input: ' + id);
+      if (el.value === '') return 0;
+      const n = Number(el.value);
+      if (!Number.isFinite(n) || n < 0 || n > Number.MAX_SAFE_INTEGER) throw new RangeError('Invalid or unsupported amount: ' + id);
+      return n;
+    };
     const chk = (id) => document.getElementById(id).checked;
 
     let currentStep = 1;
@@ -714,14 +722,8 @@
     function computeEffectivePgbpProfit() {
       if (!chk('pgbpEnabled')) return 0;
       const mode = document.getElementById('pgbpMode').value;
-      if (mode === '44ad') {
-        return (num('digitalTurnover') * 0.06) + (num('cashTurnover') * 0.08);
-      }
-      if (mode === '44ada') {
-        return num('profReceipts') * 0.50;
-      }
-      if (mode === '44ae') {
-        return (num('lightVehicleMonths') * 7500) + (num('heavyVehicleTonMonths') * 1000);
+      if (mode !== 'normal') {
+        throw new RangeError('Presumptive scheme eligibility is not fully verified. Select Normal and enter independently computed eligible taxable profit.');
       }
       return num('netProfit');
     }
@@ -852,6 +854,19 @@
     }
 
     function render() {
+      try {
+        renderComputation();
+        document.getElementById('computationError').textContent = '';
+      } catch (error) {
+        document.getElementById('computationError').textContent = error.message || 'Computation unavailable.';
+        document.getElementById('verdictTitle').textContent = 'Computation unavailable';
+        document.getElementById('verdictSubtitle').textContent = error.message || 'Review the inputs.';
+        document.getElementById('compBody').textContent = '';
+        document.getElementById('carryForwardNote').classList.add('hidden');
+      }
+    }
+
+    function renderComputation() {
       toggleVisibility();
       const effectiveProfit = computeEffectivePgbpProfit();
       document.getElementById('computedPgbpBadge').textContent = `Taxable PGBP Income: ₹${fmt(effectiveProfit)}`;
@@ -882,14 +897,16 @@
       const { recommendedRegime, netSavings, additionalDeductionNeeded, breakevenPossible } = res.comparison;
 
       if (recommendedRegime === 'new') {
-        titleEl.textContent = `New Regime (Section 202) Saves ₹${fmt(netSavings)}`;
-        if (breakevenPossible && additionalDeductionNeeded > 0) {
-          subEl.textContent = `Old Regime needs ₹${fmt(additionalDeductionNeeded)} in additional Chapter VIII deductions to break even.`;
+        titleEl.textContent = `New Regime (Section 202) calculated tax lower by ₹${fmt(netSavings)}`;
+        if (breakevenPossible === null) {
+          subEl.textContent = 'Additional deduction breakeven is not verified for this income mix.';
+        } else if (breakevenPossible && additionalDeductionNeeded > 0) {
+          subEl.textContent = `Mathematical estimate only: ₹${fmt(additionalDeductionNeeded)} of additional eligible Old Regime deductions. Actual eligibility must be verified.`;
         } else {
           subEl.textContent = `New Regime remains lower even if 100% of remaining normal income is deducted under Old Regime.`;
         }
       } else if (recommendedRegime === 'old') {
-        titleEl.textContent = `Old Regime Saves ₹${fmt(netSavings)}`;
+        titleEl.textContent = `Old Regime calculated tax lower by ₹${fmt(netSavings)}`;
         subEl.textContent = `Your claimed exemptions and Chapter VIII deductions outweigh the lower Section 202 slab rates.`;
       } else {
         titleEl.textContent = `Both Regimes Result in Identical Tax (₹${fmt(res.new.finalTax)})`;
@@ -911,20 +928,20 @@
       addRow('A. Computation of Gross Total Income', '', '', 'section-row');
       addRow('1. Net Income from Salaries (after Sec 19)', res.salaryBreakdown.netSalaryOld, res.salaryBreakdown.netSalaryNew);
       addRow('2. Income / (Loss) from House Property', res.hpResult.oldHpIncome, res.hpResult.newHpIncome);
-      addRow('3. Profits & Gains of Business / Profession', effectiveProfit, effectiveProfit);
+      addRow('3. Profits & Gains of Business / Profession', res.businessBreakdown.old, res.businessBreakdown.new);
       addRow('4. Capital Gains (Special Rate + Slab STCG)', cgAmt, cgAmt);
       addRow('5. Income from Other Sources (after family pension deduction)', osAmt + res.otherSourcesBreakdown.familyPension - res.otherSourcesBreakdown.familyPensionDedOld, osAmt + res.otherSourcesBreakdown.familyPension - res.otherSourcesBreakdown.familyPensionDedNew);
 
       const gtiOld = res.old.grossNormalIncome + res.old.specialCgTotal;
       const gtiNew = res.new.grossNormalIncome + res.new.specialCgTotal;
-      addRow('Gross Total Income (GTI)', gtiOld, gtiNew, 'total-row');
+      addRow('Gross Total Income (GTI after loss set-off)', gtiOld, gtiNew, 'total-row');
 
       addRow('B. Chapter VIII Deductions (Sec 122–154)', '', '', 'section-row');
       if (res.deductions.items.length === 0) {
         addRow('No Chapter VIII deductions claimed', 0, 0, 'sub-row');
       } else {
         for (const item of res.deductions.items) {
-          addRow(item.label, item.old, item.nw, 'sub-row');
+          addRow(item.label + ' (before aggregate cap)', item.old, item.nw, 'sub-row');
         }
       }
       addRow('Total Allowable Deductions (Normal Income Cap)', res.old.allowedCh8, res.new.allowedCh8, 'total-row');
@@ -932,7 +949,7 @@
 
       addRow('C. Tax Computation', '', '', 'section-row');
       addRow('Tax on Normal Income (Progressive Slabs)', res.old.normalTax, res.new.normalTax);
-      addRow('Tax on Special-Rate Capital Gains (Sec 196/197/198)', res.old.cgResult.totalSpecialCgTax, res.new.cgResult.totalSpecialCgTax);
+      addRow('Tax on Special-Rate Capital Gains (before indexation relief)', res.old.cgResult.totalSpecialCgTax + res.old.cgResult.grandfatheringRelief, res.new.cgResult.totalSpecialCgTax + res.new.cgResult.grandfatheringRelief);
       if (res.old.cgResult.grandfatheringRelief > 0 || res.new.cgResult.grandfatheringRelief > 0) {
         addRow('Sec 197(3) Pre-23-Jul-2024 Indexation Relief Applied', -res.old.cgResult.grandfatheringRelief, -res.new.cgResult.grandfatheringRelief, 'sub-row');
       }
@@ -941,7 +958,7 @@
         addRow('Less: Sec 156 Marginal Relief (Above ₹12L)', 0, -res.new.rebateResult.marginalRelief156, 'sub-row');
       }
       addRow('Tax After Rebate', res.old.rebateResult.taxAfterRebate, res.new.rebateResult.taxAfterRebate, 'total-row');
-      addRow('Add: Surcharge (Net of Marginal Relief)', res.old.surchargeResult.netSurcharge, res.new.surchargeResult.netSurcharge);
+      addRow('Add: Surcharge (before Marginal Relief)', res.old.surchargeResult.rawSurcharge, res.new.surchargeResult.rawSurcharge);
       if (res.old.surchargeResult.marginalRelief > 0 || res.new.surchargeResult.marginalRelief > 0) {
         addRow('Surcharge Marginal Relief Allowed', -res.old.surchargeResult.marginalRelief, -res.new.surchargeResult.marginalRelief, 'sub-row');
       }
