@@ -1,3 +1,4 @@
+import { TY2026 } from './rules/ty-2026-27.js';
 // Section 156 Rebate & Marginal Relief + Bucket-by-Bucket Surcharge & Marginal Relief
 // (Income-tax Act, 2025 — Tax Year 2026–27)
 
@@ -15,10 +16,10 @@ export function computeRebateSec156({
   }
 
   if (regime === 'old') {
-    if (totalIncome <= 500000) {
-      // Sec 198(6): Rebate u/s 156 is not available against Sec 198 LTCG tax
+    if (totalIncome <= TY2026.old.rebateIncome) {
+      // Sec 198(7): Rebate u/s 156 is not available against Sec 198 LTCG tax
       const eligibleTax = Math.max(0, normalTax + (specialCgTax - tax198));
-      const rebate = Math.min(12500, eligibleTax);
+      const rebate = Math.min(TY2026.old.rebateMax, eligibleTax);
       return {
         rebate,
         marginalRelief156: 0,
@@ -29,8 +30,8 @@ export function computeRebateSec156({
   }
 
   // New Regime (Section 202): Rebate u/s 156 up to ₹60,000 on normal tax (excluding special CG tax)
-  if (totalIncome <= 1200000) {
-    const rebate = Math.min(60000, normalTax);
+  if (totalIncome <= TY2026.new.rebateIncome) {
+    const rebate = Math.min(TY2026.new.rebateMax, normalTax);
     return {
       rebate,
       marginalRelief156: 0,
@@ -39,13 +40,14 @@ export function computeRebateSec156({
   }
 
   // Section 156 Marginal Relief above ₹12,00,000 (on normal income tax portion)
-  const excessIncome = totalIncome - 1200000;
-  if (normalTax > excessIncome) {
-    const marginalRelief156 = normalTax - excessIncome;
+  const excessIncome = totalIncome - TY2026.new.rebateIncome;
+  const totalTax = normalTax + specialCgTax;
+  const marginalRelief156 = Math.min(normalTax, Math.max(0, totalTax - excessIncome));
+  if (marginalRelief156 > 0) {
     return {
       rebate: 0,
       marginalRelief156,
-      taxAfterRebate: excessIncome + specialCgTax
+      taxAfterRebate: totalTax - marginalRelief156
     };
   }
 
@@ -53,20 +55,21 @@ export function computeRebateSec156({
 }
 
 // Helper: computes raw surcharge before marginal relief for a given total income and tax split
-function rawSurchargeAmount(totalIncome, normalTaxNet, cappedTaxNet, isNewRegime) {
-  if (totalIncome <= 5000000) return { rate: 0, amount: 0 };
+export function rawSurchargeAmount(totalIncome, normalTaxNet, cappedTaxNet, isNewRegime, uncappedIncome = totalIncome) {
+  const {thresholds:t,rates:r,newMax,cappedMax}=TY2026.surcharge;
+  if (totalIncome <= t[0]) return { rate: 0, amount: 0 };
 
-  let topRate = 0.10;
-  if (totalIncome > 50000000) {
-    topRate = isNewRegime ? 0.25 : 0.37;
-  } else if (totalIncome > 20000000) {
-    topRate = 0.25;
-  } else if (totalIncome > 10000000) {
-    topRate = 0.15;
+  let topRate = r[0];
+  if (uncappedIncome > t[3]) {
+    topRate = isNewRegime ? newMax : r[3];
+  } else if (uncappedIncome > t[2]) {
+    topRate = r[2];
+  } else if (totalIncome > t[1]) {
+    topRate = r[1];
   }
 
   // Surcharge on dividend & special-rate CG (Sec 196/197/198) is capped at 15%
-  const cappedRate = Math.min(topRate, 0.15);
+  const cappedRate = Math.min(topRate, cappedMax);
   const amount = (normalTaxNet * topRate) + (cappedTaxNet * cappedRate);
   return { rate: topRate, amount };
 }
@@ -77,10 +80,12 @@ export function computeSurchargeWithMarginalRelief({
   normalTaxNet,
   cappedTaxNet,
   isNewRegime,
+  uncappedIncome = totalIncome,
   computeTaxAtThresholdFn
 }) {
+  const t=TY2026.surcharge.thresholds;
   const totalBaseTax = normalTaxNet + cappedTaxNet;
-  if (totalIncome <= 5000000 || totalBaseTax <= 0) {
+  if (totalIncome <= t[0] || totalBaseTax <= 0) {
     return { surchargeRate: 0, rawSurcharge: 0, marginalRelief: 0, netSurcharge: 0 };
   }
 
@@ -88,12 +93,15 @@ export function computeSurchargeWithMarginalRelief({
     totalIncome,
     normalTaxNet,
     cappedTaxNet,
-    isNewRegime
+    isNewRegime,
+    uncappedIncome
   );
 
   // Identify the applicable surcharge threshold just below totalIncome
-  const thresholds = [50000000, 20000000, 10000000, 5000000];
-  const threshold = thresholds.find(t => totalIncome > t);
+  const thresholds = [t[0],t[1]];
+  if (uncappedIncome > t[2]) thresholds.push(t[2]);
+  if (!isNewRegime && uncappedIncome > t[3]) thresholds.push(t[3]);
+  const threshold = thresholds.reverse().find(t => totalIncome > t);
 
   let marginalRelief = 0;
   if (threshold && typeof computeTaxAtThresholdFn === 'function') {
@@ -101,7 +109,7 @@ export function computeSurchargeWithMarginalRelief({
     const maxPayableWithRelief = taxPlusSurchargeAtThreshold + (totalIncome - threshold);
     const actualPayableBeforeRelief = totalBaseTax + rawSurcharge;
     if (actualPayableBeforeRelief > maxPayableWithRelief) {
-      marginalRelief = actualPayableBeforeRelief - maxPayableWithRelief;
+      marginalRelief = Math.min(rawSurcharge, actualPayableBeforeRelief - maxPayableWithRelief);
     }
   }
 

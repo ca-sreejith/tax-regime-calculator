@@ -1,0 +1,31 @@
+# Indian individual income tax comparison — development release candidate
+
+**Scope:** Tax Year 2026–27 (Income-tax Act, 2025, as amended). This is an individual income-tax comparison before tax credits, interest and fees, not an ITR filing utility. Use independently established taxable amounts and eligibility. The static calculator does not transmit personal input data.
+
+## Implemented and regression-tested
+- Ordinary old/new regime slabs, senior citizen thresholds, standard deduction, family pension, rebate, cess, rounding, surcharge and homogeneous marginal relief.
+- Rule 279 HRA for eligible accommodation and periods; other exemptions supplied as verified amounts; eligible employer NPS and Chapter VIII deduction limits, including shared preventive health check-up cap.
+- Single-property income and eligible current-year loss set-off, ordinary business and capital loss allocation when unambiguous, and independently verified eligible brought-forward balances separately for each regime.
+- Section 58 presumptive computation with eligibility confirmations, turnover and cash limits. Eligibility and past elections cannot be inferred from turnover alone.
+- Sections 196–198 capital gains, single-bucket basic-exemption adjustment, eligible property indexation comparison and 15% capped surcharge in supported cases.
+- Section 194 verified taxable VDA gains, lottery and net online gaming income at 30%, within supported income and loss limits.
+- Filing-category dates, income head reconciliation and warnings for unsupported cases. The tax-saving comparison does not establish legal eligibility to elect either regime.
+
+## Release blockers / unsupported scenarios
+Do not rely on a numerical result for cases outside the above scope. Not yet independently certified: competing capital-gain/loss allocations, multi-property computation, mixed-rate marginal relief near surcharge thresholds, enhanced surcharge with dividend attribution, complex grandfathering, loss allocation affecting deposit-interest deductions, speculation/specified business/unabsorbed depreciation, nonresident special rates and treaty relief, agricultural partial integration, AMT, foreign tax credits, tax payment credits, interest and fees. Section 194 mixed losses and amounts above the surcharge threshold are guarded. Eligibility-sensitive deductions require independently verified amounts. No complete reconciliation with official TY 2026–27 return utilities or exhaustive amendment review has been completed.
+
+The engine rejects identified ambiguous inputs rather than approximate a liability. This cannot detect facts that the user has not disclosed. Passing regression tests does not certify all statutory scenarios.
+
+## Tests and maintenance
+- `npm test` — native Node regression suite (no production dependencies).
+- Optional browser test: install Playwright in a development environment, install Chromium and run `node tests/browser.mjs`. GitHub Actions also runs these checks.
+- Annual monetary constants live in `src/rules/ty-2026-27.js`. Unsupported years are rejected. For a new year, create and wire a separate configuration, review the applicable Act, Finance Act, Rules, amendments, notifications and transitional provisions, and rerun independent statutory boundary tests. Do not merely copy the old rates.
+- Keep the existing visual design separate from tax-rule changes. Publish only after computation, browser and independent statutory reconciliation checks pass.
+
+## Primary legal references
+- Income-tax Act 2025: https://www.incometaxindia.gov.in/en/income-tax-act-202511
+- Finance Act 2026: https://www.incometaxindia.gov.in/documents/d/guest/finance-act-2026-pdf-1
+- Section 202: https://wmstatic-prd.incometaxindia.gov.in/web/guest/w/section-202-78
+- Income-tax Rules, 2026: consult Rule 279 and applicable rules as amended.
+
+**Development branch, not a release certification.**

@@ -346,13 +346,14 @@
           <div>
             <label for="residentialStatus">Residential Status</label>
             <select id="residentialStatus">
-              <option value="resident" selected>Resident</option>
+              <option value="resident" selected>Resident and ordinarily resident</option>
+              <option value="rnor">Resident but not ordinarily resident (taxable income only)</option>
               <option value="non-resident">Non-Resident</option>
             </select>
           </div>
           <div>
             <label for="dob">Date of Birth (1st April Birthday Rule Applied)</label>
-            <input type="date" id="dob" value="1996-06-15" />
+            <input type="date" id="dob" required />
           </div>
           <div style="display:flex; flex-direction:column; justify-content:center; gap:8px; padding-top:10px;">
             <label class="toggle-label"><input type="checkbox" id="spouseSenior" /> Spouse is Resident Senior Citizen (60+)</label>
@@ -380,7 +381,7 @@
             <label for="employerType">Type of Employment (For Salary &amp; NPS Cap)</label>
             <select id="employerType">
               <option value="private" selected>Private / Other (10% Old / 14% New NPS)</option>
-              <option value="govt">Central / State Govt (14% Both NPS + Ent. Allow.)</option>
+              <option value="govt">Central / State Govt (14% Both NPS)</option>
             </select>
           </div>
           <div id="pgbpModeWrap" class="hidden">
@@ -392,8 +393,9 @@
               <option value="44ae">Sec 58 — Goods Carriage (old 44AE)</option>
             </select>
           </div>
-          <div id="pgbpAuditWrap" class="hidden" style="display:flex; align-items:center; padding-top:14px;">
-            <label class="toggle-label"><input type="checkbox" id="auditApplicable" /> Tax Audit / Partner of Audited Firm (Sec 63)</label>
+          <div>
+            <label for="filingCategory">Return filing category (original statutory due date)</label>
+            <select id="filingCategory"><option value="auto">Ordinary / non-audit business based on income heads</option><option value="business">Non-audit business / eligible partner or spouse</option><option value="audit">Audit under any applicable law / eligible partner or spouse</option><option value="transferPricing">Section 172 report / eligible partner or spouse</option></select>
           </div>
         </div>
 
@@ -425,12 +427,12 @@
         </div>
         <div class="grid-2">
           <div>
-            <label for="salGross">Gross Salary &amp; Allowances (₹)</label>
-            <input type="number" id="salGross" value="1500000" min="0" />
+            <label for="salGross">Gross taxable salary &amp; allowances before old-only exemptions and deductions (include employer NPS) (₹)</label>
+            <input type="number" id="salGross" value="0" min="0" />
           </div>
           <div>
             <label for="npsEligibleSalary">Basic + DA for Employer NPS (₹)</label>
-            <input type="number" id="npsEligibleSalary" value="750000" min="0" />
+            <input type="number" id="npsEligibleSalary" value="0" min="0" />
           </div>
           <div>
             <label for="employerNps">Employer NPS Contribution u/s 124(1)/(2) (₹)</label>
@@ -438,15 +440,27 @@
           </div>
           <div>
             <label for="profTax">Professional Tax u/s 19(1)(c) (₹)</label>
-            <input type="number" id="profTax" value="2400" min="0" />
+            <input type="number" id="profTax" value="0" min="0" />
           </div>
-          <div id="entAllowanceWrap" class="hidden">
-            <label for="entAllowance">Govt Entertainment Allowance u/s 19(1)(b) (₹)</label>
-            <input type="number" id="entAllowance" value="0" min="0" />
+          <div>
+            <label for="oldRegimeExemption">Other eligible old-regime-only salary exemptions (exclude HRA calculated below) (₹)</label>
+            <input type="number" id="oldRegimeExemption" value="0" min="0" />
+            <small>Enter independently verified eligible exemptions. If not using the HRA calculator below, include verified HRA here; never enter it twice.</small>
           </div>
         </div>
       </div>
 
+      <details id="hraPanel" class="panel">
+        <summary>HRA exemption under Rule 279 (old regime only)</summary>
+        <p>Enter totals for a period with consistent salary, HRA and rent conditions. For multiple periods or cities, calculate each separately and enter the verified aggregate in the other salary exemption input instead.</p>
+        <div class="grid-2">
+          <div><label for="hraSalary">Eligible HRA salary (basic, qualifying DA and eligible commission) (₹)</label><input id="hraSalary" type="number" min="0" value="0" /></div>
+          <div><label for="hraReceived">HRA received during rented occupation (₹)</label><input id="hraReceived" type="number" min="0" value="0" /></div>
+          <div><label for="hraRent">Actual eligible rent paid (₹)</label><input id="hraRent" type="number" min="0" value="0" /></div>
+          <div><label for="hraCity">Accommodation city</label><select id="hraCity"><option value="other">Other eligible location (40%)</option><option value="mumbai">Mumbai (50%)</option><option value="kolkata">Kolkata (50%)</option><option value="delhi">Delhi (50%)</option><option value="chennai">Chennai (50%)</option><option value="hyderabad">Hyderabad (50%)</option><option value="pune">Pune (50%)</option><option value="ahmedabad">Ahmedabad (50%)</option><option value="bengaluru">Bengaluru (50%)</option></select></div>
+          <div><label class="toggle-label"><input id="hraEligible" type="checkbox" /> Actual rented occupation and Rule 279 conditions verified</label></div>
+        </div>
+      </details>
       <!-- Head 2: House Property -->
       <div id="hpPanel" class="panel hidden">
         <div class="panel-header">
@@ -487,8 +501,10 @@
         <!-- Normal PGBP -->
         <div id="pgbpNormalInputs" class="grid-2">
           <div>
-            <label for="netProfit">Net Taxable Business / Profession Profit (₹)</label>
-            <input type="number" id="netProfit" value="0" min="0" />
+            <label for="netProfit">Net taxable ordinary business profit / loss (negative for loss) (₹)</label>
+            <input type="number" id="netProfit" value="0" />
+          </div>
+          <div><label for="netProfitNew">Net taxable ordinary business profit / loss — new regime (blank = same as old)</label><input type="number" id="netProfitNew" placeholder="Enter independently computed profit if different" />
           </div>
         </div>
         <!-- Sec 58 (old 44AD) -->
@@ -498,8 +514,12 @@
             <input type="number" id="digitalTurnover" value="0" min="0" />
           </div>
           <div>
-            <label for="cashTurnover">Cash / Non-Account Payee Receipts (8% Deemed) (₹)</label>
+            <label for="cashTurnover">Total turnover / gross receipts (₹)</label>
             <input type="number" id="cashTurnover" value="0" min="0" />
+          </div>
+          <div>
+            <label for="adCashReceipts">Cash receipts incl. non-account-payee cheques/drafts (₹)</label>
+            <input type="number" id="adCashReceipts" value="0" min="0" />
           </div>
         </div>
         <!-- Sec 58 (old 44ADA) -->
@@ -507,6 +527,10 @@
           <div>
             <label for="profReceipts">Gross Professional Receipts (50% Deemed Profit) (₹)</label>
             <input type="number" id="profReceipts" value="0" min="0" />
+          </div>
+          <div>
+            <label for="adaCashReceipts">Cash receipts incl. non-account-payee cheques/drafts (₹)</label>
+            <input type="number" id="adaCashReceipts" value="0" min="0" />
           </div>
         </div>
         <!-- Sec 58 (old 44AE) -->
@@ -519,11 +543,20 @@
             <label for="heavyVehicleTonMonths">Heavy Vehicles (&gt;12T) (Gross Tons × Months @ ₹1,000)</label>
             <input type="number" id="heavyVehicleTonMonths" value="0" min="0" />
           </div>
+          <div>
+            <label for="maxVehicles">Maximum goods carriages owned at any time in tax year</label>
+            <input type="number" id="maxVehicles" value="0" min="0" max="10" />
+          </div>
+        </div>
+        <div id="presumptiveConfirm" class="grid-2 hidden">
+          <div><label for="actualProfit">Actual profit claimed (₹)</label><input type="number" id="actualProfit" value="0" min="0" /></div>
+          <div><label class="toggle-label"><input type="checkbox" id="presumptiveEligible" /> I confirm eligibility for this Section 58 scheme (including business/profession type, prior opt-out restrictions, qualifying receipts and ownership details where relevant).</label>
+          <label class="toggle-label"><input type="checkbox" id="claimLower" /> I intend to claim profit below presumptive minimum (requires regular-books review).</label></div>
         </div>
         <div class="grid-2" style="margin-top:12px;">
           <div>
             <label for="sec146">Sec 146 (old 80JJAA) Deduction [Both Regimes] (₹)</label>
-            <input type="number" id="sec146" value="0" min="0" />
+            <input type="number" id="sec146" value="0" min="0" /><label class="toggle-label"><input type="checkbox" id="sec146Verified" /> Eligible deduction independently computed and verified</label>
           </div>
           <div style="display:flex; align-items:flex-end; padding-bottom:6px;">
             <span id="computedPgbpBadge" style="font-size:12.5px; font-weight:700; color:var(--primary);">Taxable PGBP Income: ₹0</span>
@@ -539,19 +572,19 @@
         <div class="grid-2">
           <div>
             <label for="stcg196">STCG u/s 196 (STT Listed Equity @ 20%) (₹)</label>
-            <input type="number" id="stcg196" value="0" min="0" />
+            <input type="number" id="stcg196" value="0" />
           </div>
           <div>
             <label for="ltcg198">LTCG u/s 198 (STT Equity @ 12.5% &gt; ₹1.25L) (₹)</label>
-            <input type="number" id="ltcg198" value="0" min="0" />
+            <input type="number" id="ltcg198" value="0" />
           </div>
           <div>
             <label for="ltcg197Other">LTCG u/s 197 Other Assets (@ 12.5%) (₹)</label>
-            <input type="number" id="ltcg197Other" value="0" min="0" />
+            <input type="number" id="ltcg197Other" value="0" />
           </div>
           <div>
             <label for="otherStcg">Other STCG (Non-STT / Debt — Slab Rate) (₹)</label>
-            <input type="number" id="otherStcg" value="0" min="0" />
+            <input type="number" id="otherStcg" value="0" />
           </div>
           <div>
             <label for="ltcg197PropUnindexed">Pre-23-Jul-2024 Land/Bldg LTCG (Unindexed) (₹)</label>
@@ -559,7 +592,8 @@
           </div>
           <div>
             <label for="ltcg197PropIndexed">Pre-23-Jul-2024 Land/Bldg LTCG (Indexed) (₹)</label>
-            <input type="number" id="ltcg197PropIndexed" value="0" min="0" />
+            <input type="number" id="ltcg197PropIndexed" min="0" placeholder="Optional: enter verified indexed gain" />
+            <small>Blank means no indexation comparison. Enter zero only if independently verified.</small>
           </div>
         </div>
       </div>
@@ -583,12 +617,27 @@
             <input type="number" id="dividend" value="0" min="0" />
           </div>
           <div>
-            <label for="otherOs">Bond Interest &amp; Other Taxable Income (₹)</label>
+            <label for="otherOs">Bond Interest &amp; Other Normal Slab-Rate Income (₹)</label>
             <input type="number" id="otherOs" value="0" min="0" />
+          </div>
+          <div>
+            <label for="familyPension">Gross Family Pension (₹)</label>
+            <input type="number" id="familyPension" value="0" min="0" />
+            <small>Section 93: one-third, capped at ₹15,000 old / ₹25,000 new.</small>
           </div>
         </div>
       </div>
 
+      <details id="specialIncomePanel" class="panel">
+        <summary>Section 194 — other special-rate income (30%)</summary>
+        <p>Supported only below the surcharge threshold and without concurrent property or loss adjustments. Enter taxable gross winnings, prescribed net online winnings and aggregate taxable VDA gains after allowable acquisition cost; do not offset VDA losses.</p>
+        <div class="grid-2">
+          <div><label for="lotteryWinnings">Lottery / betting / other eligible winnings (₹)</label><input id="lotteryWinnings" type="number" min="0" value="0" /></div>
+          <div><label for="onlineGamingNetWinnings">Verified net online gaming winnings (₹)</label><input id="onlineGamingNetWinnings" type="number" min="0" value="0" /></div>
+          <div><label for="vdaTaxableGain">Verified taxable VDA gains (₹)</label><input id="vdaTaxableGain" type="number" min="0" value="0" /></div>
+          <div><label class="toggle-label"><input id="specialIncomeVerified" type="checkbox" /> Amounts and Section 194 classification independently verified</label></div>
+        </div>
+      </details>
       <!-- Chapter VIII Deductions -->
       <div class="panel">
         <div class="panel-header">
@@ -597,47 +646,62 @@
         <div class="grid-2">
           <div>
             <label for="sec123">Sec 123 / Sch XV (old 80C) [Max ₹1.5L] (₹)</label>
-            <input type="number" id="sec123" value="150000" min="0" />
+            <input type="number" id="sec123" value="0" min="0" />
           </div>
           <div>
             <label for="sec124_3">Sec 124(3) (old 80CCD(1B) Self NPS) [Max ₹50k] (₹)</label>
             <input type="number" id="sec124_3" value="0" min="0" />
           </div>
           <div>
-            <label for="sec126Self">Sec 126 Self/Family Health Ins. (₹)</label>
-            <input type="number" id="sec126Self" value="25000" min="0" />
+            <label for="sec126Self">Sec 126 Self/Family eligible insurance or health scheme (non-cash; proportionate annual premium) (₹)</label>
+            <input type="number" id="sec126Self" value="0" min="0" />
           </div>
           <div>
             <label for="sec126SelfMedExp">Sec 126 Self/Spouse Senior Uninsured Med. (₹)</label>
             <input type="number" id="sec126SelfMedExp" value="0" min="0" />
+            <label class="toggle-label"><input type="checkbox" id="selfUninsuredVerified" /> Eligible uninsured resident senior citizen and non-cash medical expenditure verified</label>
+          </div>
+          <div><label for="sec126SelfPreventive">Self/family preventive health check-ups (₹)</label><input type="number" id="sec126SelfPreventive" value="0" min="0" />
           </div>
           <div>
-            <label for="sec126Parents">Sec 126 Parents Health Insurance (₹)</label>
+            <label for="sec126Parents">Sec 126 Parents eligible insurance (non-cash; proportionate annual premium) (₹)</label>
             <input type="number" id="sec126Parents" value="0" min="0" />
           </div>
           <div>
             <label for="sec126ParentsMedExp">Sec 126 Parents Senior Uninsured Med. (₹)</label>
             <input type="number" id="sec126ParentsMedExp" value="0" min="0" />
+            <label class="toggle-label"><input type="checkbox" id="parentsUninsuredVerified" /> Eligible uninsured resident senior parent and non-cash medical expenditure verified</label>
+          </div>
+          <div><label for="sec126ParentsPreventive">Parents preventive health check-ups (₹; combined ₹5,000 cap)</label><input type="number" id="sec126ParentsPreventive" value="0" min="0" />
           </div>
           <div>
-            <label for="sec129">Sec 129 (old 80E) Education Loan Interest (₹)</label>
+            <label for="sec129">Sec 129 (old 80E) independently verified eligible education loan interest (₹; eligible loan and claim period)</label>
             <input type="number" id="sec129" value="0" min="0" />
           </div>
           <div>
-            <label for="sec133">Sec 133 (old 80G) Eligible Donations (₹)</label>
+            <label for="sec133">Sec 133 (old 80G) Net eligible deduction after statutory limits (₹)</label>
             <input type="number" id="sec133" value="0" min="0" />
           </div>
           <div>
             <label for="sec125_2">Sec 125(2) (old 80CCH) Agniveer [Both Regimes] (₹)</label>
-            <input type="number" id="sec125_2" value="0" min="0" />
+            <input type="number" id="sec125_2" value="0" min="0" /><label class="toggle-label"><input type="checkbox" id="agniveerVerified" /> Eligible government contribution included in gross salary</label>
           </div>
           <div>
-            <label for="otherCh8">Other Chapter VIII Deductions (₹)</label>
+            <label for="otherCh8">Other Chapter VIII — independently verified eligible deductions (₹)</label>
             <input type="number" id="otherCh8" value="0" min="0" />
           </div>
         </div>
       </div>
 
+      <details class="panel">
+        <summary>Eligible brought-forward losses (optional, verify statutory eligibility first)</summary>
+        <p>Enter only unexpired and legally eligible balances for each regime. Exclude losses attributable to deductions disallowed under Section 202. No unabsorbed depreciation or speculation loss.</p>
+        <div class="grid-2"><div><strong>Old regime</strong><div><label for="bf_old_house">House property loss (₹)</label><input type="number" id="bf_old_house" min="0" value="0" /></div><div><label for="bf_old_business">Ordinary business loss (₹)</label><input type="number" id="bf_old_business" min="0" value="0" /></div><div><label for="bf_old_shortCapital">Short-term capital loss (₹)</label><input type="number" id="bf_old_shortCapital" min="0" value="0" /></div><div><label for="bf_old_longCapital">Long-term capital loss (₹)</label><input type="number" id="bf_old_longCapital" min="0" value="0" /></div><label class="toggle-label"><input type="checkbox" id="bf_old_eligible" /> Eligibility and expiry verified</label></div><div><strong>New regime</strong><div><label for="bf_new_house">House property loss (₹)</label><input type="number" id="bf_new_house" min="0" value="0" /></div><div><label for="bf_new_business">Ordinary business loss (₹)</label><input type="number" id="bf_new_business" min="0" value="0" /></div><div><label for="bf_new_shortCapital">Short-term capital loss (₹)</label><input type="number" id="bf_new_shortCapital" min="0" value="0" /></div><div><label for="bf_new_longCapital">Long-term capital loss (₹)</label><input type="number" id="bf_new_longCapital" min="0" value="0" /></div><label class="toggle-label"><input type="checkbox" id="bf_new_eligible" /> Eligibility and expiry verified</label></div></div>
+      </details>
+      <div class="panel">
+        <label class="toggle-label"><input type="checkbox" id="unsupportedScenario" /> My case involves special income or relief not supported here (e.g. unsupported special-rate or VDA/lottery cases, agricultural integration, foreign tax relief, AMT, complex loss allocations, nonresident special rates).</label>
+        <small>This is a development estimate of income tax before TDS, advance tax, interest or fees. Enter taxable income and independently verified eligible deductions only. Review all inputs before use.</small>
+      </div>
       <div class="nav-bar">
         <button type="button" class="btn secondary" data-goto="1">← Back: Taxpayer Details</button>
         <button type="button" class="btn accent" data-goto="3">Calculate &amp; View Tax Comparison →</button>
@@ -648,6 +712,7 @@
     <!-- FUNCTION 3: TAX COMPUTATION & COMPARISON                  -->
     <!-- ========================================================= -->
     <section id="step3" class="step-view">
+      <p id="computationError" role="alert" style="color:#a32424;font-weight:600"></p>
       <div id="verdictBanner" class="banner">
         <h2 id="verdictTitle">Computing...</h2>
         <p id="verdictSubtitle"></p>
@@ -681,11 +746,20 @@
 
   <script type="module">
     import { runTaxComparison } from './src/engine.js';
+    import { getTaxRules } from './src/rules/ty-2026-27.js';
+    import { computePresumptiveProfit } from './src/presumptive.js';
 
     const fmt = (n) => (n === '' || n === null || n === undefined)
       ? ''
       : Math.round(n).toLocaleString('en-IN');
-    const num = (id) => parseFloat(document.getElementById(id).value) || 0;
+    const num = (id) => {
+      const el = document.getElementById(id);
+      if (el.validity.badInput) throw new RangeError('Invalid numeric input: ' + id);
+      if (el.value === '') return 0;
+      const n = Number(el.value);
+      if (!Number.isFinite(n) || (n < 0 && !['netProfit','netProfitNew','stcg196','ltcg198','ltcg197Other','otherStcg'].includes(id)) || Math.abs(n) > Number.MAX_SAFE_INTEGER) throw new RangeError('Invalid or unsupported amount: ' + id);
+      return n;
+    };
     const chk = (id) => document.getElementById(id).checked;
 
     let currentStep = 1;
@@ -707,40 +781,29 @@
     function computeEffectivePgbpProfit() {
       if (!chk('pgbpEnabled')) return 0;
       const mode = document.getElementById('pgbpMode').value;
-      if (mode === '44ad') {
-        return (num('digitalTurnover') * 0.06) + (num('cashTurnover') * 0.08);
-      }
-      if (mode === '44ada') {
-        return num('profReceipts') * 0.50;
-      }
-      if (mode === '44ae') {
-        return (num('lightVehicleMonths') * 7500) + (num('heavyVehicleTonMonths') * 1000);
-      }
-      return num('netProfit');
+      if (mode === 'normal') return num('netProfit');
+      return computePresumptiveProfit(presumptiveInputs(mode), document.getElementById('residentialStatus').value !== 'non-resident');
+    }
+
+    function presumptiveInputs(mode) {
+      const common = {mode, eligible:chk('presumptiveEligible'), actualProfit:num('actualProfit'),claimLower:chk('claimLower')};
+      if (mode === '44ad') return {...common,turnover:num('cashTurnover'),qualifyingDigital:num('digitalTurnover'),cashReceipts:num('adCashReceipts')};
+      if (mode === '44ada') return {...common,turnover:num('profReceipts'),cashReceipts:num('adaCashReceipts')};
+      if (mode === '44ae') return {...common,maxVehicles:num('maxVehicles'),lightVehicleMonths:num('lightVehicleMonths'),heavyVehicleTonMonths:num('heavyVehicleTonMonths')};
+      return common;
     }
 
     function computeDueDateInfo() {
-      const hasPgbp = chk('pgbpEnabled');
-      const isAudit = hasPgbp && chk('auditApplicable');
-      let dueStr = '2027-07-31';
-      let displayDate = '31 July 2027';
-      let reason = 'Applicable to non-audit individuals without business or profession income.';
-
-      if (isAudit) {
-        dueStr = '2027-10-31';
-        displayDate = '31 October 2027';
-        reason = 'Applicable to accounts requiring Tax Audit u/s 63 or working partner of an audited firm.';
-      } else if (hasPgbp) {
-        dueStr = '2027-08-31';
-        displayDate = '31 August 2027';
-        reason = 'Non-audit business/profession cases (Sec 263(1)(c) extended due date under IT Act, 2025).';
-      }
-
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      const dueDateObj = new Date(dueStr + 'T00:00:00');
-      const diffDays = Math.ceil((dueDateObj - today) / (1000 * 60 * 60 * 24));
-      return { displayDate, reason, diffDays };
+      const selected = document.getElementById('filingCategory').value;
+      const key = selected === 'auto' ? (chk('pgbpEnabled') ? 'business' : 'ordinary') : selected;
+      const dueStr = getTaxRules().dueDates[key];
+      const dueDateObj = new Date(dueStr+'T00:00:00+05:30');
+      const displayDate = dueDateObj.toLocaleDateString('en-GB',{timeZone:'Asia/Kolkata',day:'numeric',month:'long',year:'numeric'});
+      const todayStr = new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+      const parts = new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+      const v = type => parts.find(p=>p.type===type).value;
+      const today = Date.parse(v('year')+'-'+v('month')+'-'+v('day')+'T00:00:00+05:30');
+      return {displayDate,reason:'Original statutory date under Section 263(1)(c); verify filing category and any CBDT extension.',diffDays:Math.round((dueDateObj-today)/86400000)};
     }
 
     function toggleVisibility() {
@@ -750,18 +813,19 @@
       // Step 1 conditional fields
       document.getElementById('empTypeWrap').classList.toggle('hidden', !salOn);
       document.getElementById('pgbpModeWrap').classList.toggle('hidden', !pgbpOn);
-      document.getElementById('pgbpAuditWrap').classList.toggle('hidden', !pgbpOn);
+
 
       // Step 2 panels based on Step 1 selections
       document.getElementById('salPanel').classList.toggle('hidden', !salOn);
+      document.getElementById('hraPanel').classList.toggle('hidden', !salOn);
       document.getElementById('hpPanel').classList.toggle('hidden', !chk('hpEnabled'));
       document.getElementById('pgbpPanel').classList.toggle('hidden', !pgbpOn);
       document.getElementById('cgPanel').classList.toggle('hidden', !chk('cgEnabled'));
       document.getElementById('osPanel').classList.toggle('hidden', !chk('osEnabled'));
+      document.getElementById('specialIncomePanel').classList.toggle('hidden', !chk('osEnabled'));
 
       // Govt entertainment allowance toggle
       const isGovt = document.getElementById('employerType').value === 'govt';
-      document.getElementById('entAllowanceWrap').classList.toggle('hidden', !isGovt);
       document.getElementById('salModeTag').textContent = isGovt ? 'Central / State Govt' : 'Private / Other';
 
       // House Property toggle
@@ -775,6 +839,7 @@
       document.getElementById('pgbp44adInputs').classList.toggle('hidden', pgbpMode !== '44ad');
       document.getElementById('pgbp44adaInputs').classList.toggle('hidden', pgbpMode !== '44ada');
       document.getElementById('pgbp44aeInputs').classList.toggle('hidden', pgbpMode !== '44ae');
+      document.getElementById('presumptiveConfirm').classList.toggle('hidden', pgbpMode === 'normal');
 
       const schemeNames = {
         normal: 'Normal Business / Books',
@@ -797,7 +862,8 @@
           npsEligibleSalary: num('npsEligibleSalary'),
           employerNps: num('employerNps'),
           professionalTax: num('profTax'),
-          entertainmentAllowance: num('entAllowance')
+          oldRegimeExemption: num('oldRegimeExemption'),
+          hraPeriods: (num('hraReceived')>0 || num('hraRent')>0) ? [{salary:num('hraSalary'),hra:num('hraReceived'),rent:num('hraRent'),city:document.getElementById('hraCity').value,eligible:chk('hraEligible')}] : []
         },
         houseProperty: {
           enabled: chk('hpEnabled'),
@@ -808,7 +874,8 @@
         },
         pgbp: {
           enabled: chk('pgbpEnabled'),
-          netProfit: effectiveProfit
+          netProfit: effectiveProfit,
+          ...(document.getElementById('pgbpMode').value === 'normal' ? {mode:'normal',netProfitNew:document.getElementById('netProfitNew').value === '' ? effectiveProfit : num('netProfitNew')} : presumptiveInputs(document.getElementById('pgbpMode').value))
         },
         capitalGains: {
           enabled: chk('cgEnabled'),
@@ -817,37 +884,63 @@
           ltcg197Other: num('ltcg197Other'),
           otherStcg: num('otherStcg'),
           ltcg197PropUnindexed: num('ltcg197PropUnindexed'),
-          ltcg197PropIndexed: num('ltcg197PropIndexed')
+          ltcg197PropIndexed: document.getElementById('ltcg197PropIndexed').value === '' ? null : num('ltcg197PropIndexed')
         },
         otherSources: {
           enabled: chk('osEnabled'),
           savingsInterest: num('savingsInterest'),
           fdInterest: num('fdInterest'),
           dividend: num('dividend'),
-          other: num('otherOs')
+          other: num('otherOs'),
+          familyPension: num('familyPension'),
+          lotteryWinnings:num('lotteryWinnings'),onlineGamingNetWinnings:num('onlineGamingNetWinnings'),vdaTaxableGain:num('vdaTaxableGain'),specialIncomeVerified:chk('specialIncomeVerified')
         },
+        unsupportedScenario: chk('unsupportedScenario'),
+        broughtForward: (()=> {
+          const out = Object.fromEntries(['old','new'].map(r=>[r,{eligible:chk('bf_'+r+'_eligible'),...Object.fromEntries(['house','business','shortCapital','longCapital'].map(k=>[k,num('bf_'+r+'_'+k)]))}]));
+          return Object.values(out).some(x=>Object.entries(x).some(([k,v])=>k!=='eligible'&&v>0)) ? out : undefined;
+        })(),
         deductions: {
           sec123: num('sec123'),
           sec124_3: num('sec124_3'),
           sec126Self: num('sec126Self'),
           sec126SelfMedExp: num('sec126SelfMedExp'),
+          sec126SelfPreventive:num('sec126SelfPreventive'),
+          selfUninsuredVerified:chk('selfUninsuredVerified'),
           sec126Parents: num('sec126Parents'),
           sec126ParentsMedExp: num('sec126ParentsMedExp'),
+          sec126ParentsPreventive:num('sec126ParentsPreventive'),
+          parentsUninsuredVerified:chk('parentsUninsuredVerified'),
           spouseSenior: chk('spouseSenior'),
           parentsSenior: chk('parentsSenior'),
           sec129: num('sec129'),
           sec133: num('sec133'),
           sec125_2: num('sec125_2'),
-          sec146: num('sec146'),
+          agniveerVerified:chk('agniveerVerified'),
+          sec146: chk('pgbpEnabled')?num('sec146'):0,
+          sec146Verified:chk('sec146Verified'),
           otherCh8: num('otherCh8')
         }
       };
     }
 
     function render() {
+      try {
+        renderComputation();
+        document.getElementById('computationError').textContent = '';
+      } catch (error) {
+        document.getElementById('computationError').textContent = error.message || 'Computation unavailable.';
+        document.getElementById('verdictTitle').textContent = 'Computation unavailable';
+        document.getElementById('verdictSubtitle').textContent = error.message || 'Review the inputs.';
+        document.getElementById('compBody').textContent = '';
+        document.getElementById('carryForwardNote').classList.add('hidden');
+      }
+    }
+
+    function renderComputation() {
       toggleVisibility();
       const effectiveProfit = computeEffectivePgbpProfit();
-      document.getElementById('computedPgbpBadge').textContent = `Taxable PGBP Income: ₹${fmt(effectiveProfit)}`;
+      document.getElementById('computedPgbpBadge').textContent = `Taxable PGBP Income (old or presumptive): ₹${fmt(effectiveProfit)}`;
 
       const dueInfo = computeDueDateInfo();
       document.getElementById('dueDateText').textContent = `Original ITR Due Date (Sec 263(1)(c)): ${dueInfo.displayDate}`;
@@ -863,30 +956,35 @@
 
       const assesseeName = document.getElementById('taxpayerName').value.trim() || 'Individual Taxpayer';
       document.getElementById('pdfAssesseeHeader').innerHTML = `
-        <div><strong>Assessee:</strong> ${assesseeName}</div>
+        <div><strong>Assessee:</strong> <span id="pdfAssesseeName"></span></div>
         <div><strong>Status &amp; Age:</strong> ${res.meta.isResident ? 'Resident' : 'Non-Resident'} (${res.meta.age} yrs)</div>
         <div><strong>Due Date u/s 263(1)(c):</strong> ${dueInfo.displayDate}</div>
       `;
+
+      document.getElementById('pdfAssesseeName').textContent = assesseeName;
 
       const titleEl = document.getElementById('verdictTitle');
       const subEl = document.getElementById('verdictSubtitle');
       const { recommendedRegime, netSavings, additionalDeductionNeeded, breakevenPossible } = res.comparison;
 
       if (recommendedRegime === 'new') {
-        titleEl.textContent = `New Regime (Section 202) Saves ₹${fmt(netSavings)}`;
-        if (breakevenPossible && additionalDeductionNeeded > 0) {
-          subEl.textContent = `Old Regime needs ₹${fmt(additionalDeductionNeeded)} in additional Chapter VIII deductions to break even.`;
+        titleEl.textContent = `New Regime (Section 202) calculated tax lower by ₹${fmt(netSavings)}`;
+        if (breakevenPossible === null) {
+          subEl.textContent = 'Additional deduction breakeven is not verified for this income mix.';
+        } else if (breakevenPossible && additionalDeductionNeeded > 0) {
+          subEl.textContent = `Mathematical estimate only: ₹${fmt(additionalDeductionNeeded)} of additional eligible Old Regime deductions. Actual eligibility must be verified.`;
         } else {
           subEl.textContent = `New Regime remains lower even if 100% of remaining normal income is deducted under Old Regime.`;
         }
       } else if (recommendedRegime === 'old') {
-        titleEl.textContent = `Old Regime Saves ₹${fmt(netSavings)}`;
+        titleEl.textContent = `Old Regime calculated tax lower by ₹${fmt(netSavings)}`;
         subEl.textContent = `Your claimed exemptions and Chapter VIII deductions outweigh the lower Section 202 slab rates.`;
       } else {
         titleEl.textContent = `Both Regimes Result in Identical Tax (₹${fmt(res.new.finalTax)})`;
         subEl.textContent = `Zero tax difference between Old Regime and New Regime (Section 202).`;
       }
 
+      if (chk('pgbpEnabled')) subEl.textContent += ' Section 202 regime-selection eligibility and filing deadlines must be verified separately.';
       const cgAmt = chk('cgEnabled')
         ? (num('stcg196') + num('ltcg198') + num('ltcg197Other') + num('otherStcg') + num('ltcg197PropUnindexed'))
         : 0;
@@ -900,22 +998,24 @@
       };
 
       addRow('A. Computation of Gross Total Income', '', '', 'section-row');
-      addRow('1. Net Income from Salaries (after Sec 19)', res.salaryBreakdown.netSalaryOld, res.salaryBreakdown.netSalaryNew);
-      addRow('2. Income / (Loss) from House Property', res.hpResult.oldHpIncome, res.hpResult.newHpIncome);
-      addRow('3. Profits & Gains of Business / Profession', effectiveProfit, effectiveProfit);
-      addRow('4. Capital Gains (Special Rate + Slab STCG)', cgAmt, cgAmt);
-      addRow('5. Income from Other Sources', osAmt, osAmt);
-
-      const gtiOld = res.old.grossNormalIncome + res.old.specialCgTotal;
-      const gtiNew = res.new.grossNormalIncome + res.new.specialCgTotal;
-      addRow('Gross Total Income (GTI)', gtiOld, gtiNew, 'total-row');
+      const oldHeads=res.old.headBreakdown, newHeads=res.new.headBreakdown;
+      addRow('1. Net Income from Salaries', oldHeads.salary,newHeads.salary);
+      addRow('2. House Property (after applicable loss adjustment)',oldHeads.houseProperty,newHeads.houseProperty);
+      addRow('3. Business / Profession (after applicable losses)',oldHeads.business,newHeads.business);
+      addRow('4. Capital Gains (after eligible capital and business loss adjustment)',oldHeads.capitalGains,newHeads.capitalGains);
+      addRow('5. Other Sources (after applicable deductions and loss adjustment)',oldHeads.otherSources,newHeads.otherSources);
+      
+      if(oldHeads.specialIncome||newHeads.specialIncome) addRow('Section 194 special-rate income (separate classification)',oldHeads.specialIncome,newHeads.specialIncome);
+      const gtiOld = res.old.grossTotalIncome;
+      const gtiNew = res.new.grossTotalIncome;
+      addRow('Gross Total Income (GTI after loss set-off)', gtiOld, gtiNew, 'total-row');
 
       addRow('B. Chapter VIII Deductions (Sec 122–154)', '', '', 'section-row');
       if (res.deductions.items.length === 0) {
         addRow('No Chapter VIII deductions claimed', 0, 0, 'sub-row');
       } else {
         for (const item of res.deductions.items) {
-          addRow(item.label, item.old, item.nw, 'sub-row');
+          addRow(item.label + ' (before aggregate cap)', item.old, item.nw, 'sub-row');
         }
       }
       addRow('Total Allowable Deductions (Normal Income Cap)', res.old.allowedCh8, res.new.allowedCh8, 'total-row');
@@ -923,7 +1023,8 @@
 
       addRow('C. Tax Computation', '', '', 'section-row');
       addRow('Tax on Normal Income (Progressive Slabs)', res.old.normalTax, res.new.normalTax);
-      addRow('Tax on Special-Rate Capital Gains (Sec 196/197/198)', res.old.cgResult.totalSpecialCgTax, res.new.cgResult.totalSpecialCgTax);
+      if(res.old.specialTax30||res.new.specialTax30) addRow('Tax on Section 194 special-rate income',res.old.specialTax30,res.new.specialTax30);
+      addRow('Tax on Special-Rate Capital Gains (before indexation relief)', res.old.cgResult.totalSpecialCgTax + res.old.cgResult.grandfatheringRelief, res.new.cgResult.totalSpecialCgTax + res.new.cgResult.grandfatheringRelief);
       if (res.old.cgResult.grandfatheringRelief > 0 || res.new.cgResult.grandfatheringRelief > 0) {
         addRow('Sec 197(3) Pre-23-Jul-2024 Indexation Relief Applied', -res.old.cgResult.grandfatheringRelief, -res.new.cgResult.grandfatheringRelief, 'sub-row');
       }
@@ -932,21 +1033,22 @@
         addRow('Less: Sec 156 Marginal Relief (Above ₹12L)', 0, -res.new.rebateResult.marginalRelief156, 'sub-row');
       }
       addRow('Tax After Rebate', res.old.rebateResult.taxAfterRebate, res.new.rebateResult.taxAfterRebate, 'total-row');
-      addRow('Add: Surcharge (Net of Marginal Relief)', res.old.surchargeResult.netSurcharge, res.new.surchargeResult.netSurcharge);
+      addRow('Add: Surcharge (before Marginal Relief)', res.old.surchargeResult.rawSurcharge, res.new.surchargeResult.rawSurcharge);
       if (res.old.surchargeResult.marginalRelief > 0 || res.new.surchargeResult.marginalRelief > 0) {
         addRow('Surcharge Marginal Relief Allowed', -res.old.surchargeResult.marginalRelief, -res.new.surchargeResult.marginalRelief, 'sub-row');
       }
       addRow('Add: Health & Education Cess @ 4%', res.old.cess, res.new.cess);
-      addRow('Net Tax Liability (Rounded u/s 516)', res.old.finalTax, res.new.finalTax, 'final-row');
+      addRow('Income tax including cess, before credits/interest (Rounded u/s 516)', res.old.finalTax, res.new.finalTax, 'final-row');
 
       document.getElementById('compBody').innerHTML = rows.join('');
 
       const cfBox = document.getElementById('carryForwardNote');
-      if (res.hpResult.oldHpLossCarryForward > 0 || res.hpResult.newHpLossCarryForward > 0) {
+      const remainingBF = Object.values(res.broughtForward.old.remaining).reduce((a,b)=>a+b,0)+Object.values(res.broughtForward.new.remaining).reduce((a,b)=>a+b,0);
+      if (remainingBF>0 || res.hpResult.oldHpLossCarryForward > 0 || res.hpResult.newHpLossDisallowed > 0 || res.businessLosses.oldCarryForward > 0 || res.businessLosses.newCarryForward > 0 || res.capitalLosses.shortCarryForward > 0 || res.capitalLosses.longCarryForward > 0) {
         cfBox.classList.remove('hidden');
         cfBox.innerHTML = `<strong>House Property Loss Carry Forward (Sec 110 — up to 8 Tax Years):</strong> `
           + `Old Regime unabsorbed loss to carry forward: <strong>₹${fmt(res.hpResult.oldHpLossCarryForward)}</strong> | `
-          + `New Regime unabsorbed loss to carry forward: <strong>₹${fmt(res.hpResult.newHpLossCarryForward)}</strong>.`;
+          + `New Regime disallowed loss (no carry-forward): <strong>₹${fmt(res.hpResult.newHpLossDisallowed || 0)}</strong>.` + `<br>Unabsorbed ordinary business loss: old ₹${fmt(res.businessLosses.oldCarryForward)}, new ₹${fmt(res.businessLosses.newCarryForward)}. Unabsorbed capital losses: STCL ₹${fmt(res.capitalLosses.shortCarryForward)}, LTCL ₹${fmt(res.capitalLosses.longCarryForward)}. Carry-forward eligibility depends on statutory conditions and timely return filing.` + ['old','new'].map(r=>'<br>'+r+' regime remaining brought-forward losses: '+Object.entries(res.broughtForward[r].remaining).map(([k,v])=>k+' ₹'+fmt(v)).join('; ')).join('');
       } else {
         cfBox.classList.add('hidden');
       }

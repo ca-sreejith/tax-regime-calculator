@@ -1,3 +1,4 @@
+import { TY2026 } from './rules/ty-2026-27.js';
 // Special-Rate Capital Gains Engine (Income-tax Act, 2025 — Sections 196, 197, 198)
 // Handles Resident basic exemption shortfall offset, ₹1.25L Sec 198 exemption,
 // and Sec 197(3) pre-23-Jul-2024 land/building indexation grandfathering protection.
@@ -10,7 +11,7 @@ export function computeCapitalGainsTax(params) {
     ltcg198 = 0,               // LTCG on STT-paid listed equity / equity MF / business trust (12.5% > ₹1.25L)
     ltcg197Other = 0,          // LTCG on other assets (gold, unlisted shares, post-23-Jul-2024 property) (12.5%)
     ltcg197PropUnindexed = 0,  // LTCG on land/building acquired before 23-Jul-2024 (unindexed gain)
-    ltcg197PropIndexed = 0     // LTCG on land/building acquired before 23-Jul-2024 (indexed gain)
+    ltcg197PropIndexed = null     // LTCG on land/building acquired before 23-Jul-2024 (indexed gain)
   } = params;
 
   const s196 = Math.max(0, stcg196);
@@ -28,26 +29,26 @@ export function computeCapitalGainsTax(params) {
   const used196 = Math.min(shortfall, s196);
   shortfall -= used196;
   const taxable196 = s196 - used196;
-  const tax196 = taxable196 * 0.20;
+  const tax196 = taxable196 * TY2026.capitalRates.stcg;
 
   // Step 2: Offset remaining shortfall against Sec 197 (12.5% rate)
   const used197Other = Math.min(shortfall, s197Other);
   shortfall -= used197Other;
   const taxable197Other = s197Other - used197Other;
-  const tax197Other = taxable197Other * 0.125;
+  const tax197Other = taxable197Other * TY2026.capitalRates.ltcg;
 
   // Step 2b: Sec 197(3) Land/Building acquired before 23-Jul-2024
   const used197Prop = Math.min(shortfall, s197PropUnidx);
   shortfall -= used197Prop;
   const taxable197PropUnidx = s197PropUnidx - used197Prop;
-  const tax197Prop125 = taxable197PropUnidx * 0.125;
+  const tax197Prop125 = taxable197PropUnidx * TY2026.capitalRates.ltcg;
 
   let tax197Prop = tax197Prop125;
   let grandfatheringRelief = 0;
-  if (isResident && s197PropUnidx > 0) {
+  if (isResident && s197PropUnidx > 0 && ltcg197PropIndexed !== null && Number.isFinite(ltcg197PropIndexed) && ltcg197PropIndexed >= 0) {
     // Indexed comparison also receives the same basic exemption shortfall offset
     const taxable197PropIdx = Math.max(0, s197PropIdx - used197Prop);
-    const tax197Prop20Idx = taxable197PropIdx * 0.20;
+    const tax197Prop20Idx = taxable197PropIdx * TY2026.capitalRates.indexed;
     if (tax197Prop20Idx < tax197Prop125) {
       grandfatheringRelief = tax197Prop125 - tax197Prop20Idx;
       tax197Prop = tax197Prop20Idx;
@@ -58,8 +59,8 @@ export function computeCapitalGainsTax(params) {
   const used198 = Math.min(shortfall, s198);
   shortfall -= used198;
   const afterShortfall198 = s198 - used198;
-  const taxable198 = Math.max(0, afterShortfall198 - 125000);
-  const tax198 = taxable198 * 0.125;
+  const taxable198 = Math.max(0, afterShortfall198 - TY2026.equityLtcgThreshold);
+  const tax198 = taxable198 * TY2026.capitalRates.ltcg;
 
   const totalSpecialCgIncome = s196 + s197Other + s197PropUnidx + s198;
   const totalSpecialCgTax = tax196 + tax197Other + tax197Prop + tax198;

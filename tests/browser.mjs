@@ -1,0 +1,57 @@
+import { chromium } from 'playwright';
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { resolve, extname } from 'node:path';
+const root=process.cwd();
+const server=createServer(async(req,res)=>{
+ try {
+  const path=resolve(root,'.'+new URL(req.url,'http://localhost').pathname);
+  if(!path.startsWith(root+'/')) {res.writeHead(403);res.end();return;}
+  const data=await readFile(path);
+  res.setHeader('content-type',extname(path)==='.js'?'text/javascript':'text/html; charset=utf-8');
+  res.end(data);
+ } catch {res.writeHead(404);res.end();}
+});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+let browser;
+try{
+ browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+ const page=await browser.newPage();
+ const errors=[];
+ page.on('pageerror',err=>errors.push(err.message));
+ await page.goto('http://127.0.0.1:'+server.address().port+'/index.html');
+ await page.waitForFunction(()=>document.querySelector('#verdictTitle').textContent!=='Computing...');
+ const change=async values=>page.evaluate(values=>{
+   for(const [id,v] of Object.entries(values)){
+     const el=document.getElementById(id);
+     if(!el)throw Error('Missing input: '+id);
+     if(typeof v==='boolean')el.checked=v;else el.value=String(v);
+     el.dispatchEvent(new Event('input',{bubbles:true}));
+   }
+ },values);
+ const output=async()=>page.locator('#compBody').textContent();
+ const fail=async()=>assert.match(await page.locator('#verdictTitle').textContent(),/Computation unavailable/);
+ await fail();
+ await change({dob:'1990-01-01',salGross:1300000});
+ await page.locator('[data-goto="2"]').first().click();
+ await page.locator('[data-goto="3"]').click();
+ assert.match(await output(),/26,000/);
+ assert.equal(await page.locator('#computationError').textContent(),'');
+ await change({salGross:1500000,hraSalary:600000,hraReceived:350000,hraRent:240000,hraCity:'pune',hraEligible:true});
+ assert.match(await output(),/2,01,240/);
+ await change({hraEligible:false});
+ await fail();
+ assert.equal(await output(),'');
+ await change({hraEligible:true,filingCategory:'transferPricing'});
+ assert.match(await page.locator('#dueDateText').textContent(),/30 November 2027/);
+ await change({unsupportedScenario:true});await fail();assert.equal(await output(),'');
+ await change({unsupportedScenario:false,salEnabled:false,pgbpEnabled:true,pgbpMode:'44ad',cashTurnover:10000000,digitalTurnover:10000000,adCashReceipts:0,presumptiveEligible:true,actualProfit:1200000});
+ assert.match(await output(),/12,00,000/);
+ await change({presumptiveEligible:false});await fail();
+ await change({pgbpEnabled:false,osEnabled:true,otherOs:50000,bf_old_business:100000,bf_old_eligible:true});
+ assert.equal(await page.locator('#computationError').textContent(),'');
+ assert.match(await page.locator('#carryForwardNote').textContent(),/business ₹1,00,000/);
+ assert.deepEqual(errors,[]);
+ console.log('Browser computation wiring and fail-closed smoke checks passed');
+}finally{if(browser)await browser.close();await new Promise(r=>server.close(r));}
