@@ -43,6 +43,9 @@ export function computeDeductions(params) {
   const sec129 = Math.max(0, ch8Inputs.sec129 || 0);
   const sec133 = Math.max(0, ch8Inputs.sec133 || 0);
   const sec146 = pgbpEnabled ? Math.max(0, ch8Inputs.sec146 || 0) : 0;
+  if ((ch8Inputs.sec146 || 0) > 0 && !pgbpEnabled) throw new RangeError('Section 146 requires eligible business income.');
+  if ((ch8Inputs.sec126SelfMedExp || 0) > 0 && !selfSenior) throw new RangeError('Medical expenditure requires an eligible senior citizen.');
+  if ((ch8Inputs.sec126ParentsMedExp || 0) > 0 && !ch8Inputs.parentsSenior) throw new RangeError('Parents medical expenditure requires an eligible senior citizen.');
 
   // 7. Sec 153 (old 80TTA / 80TTB): Eligible bank/co-op/post-office deposit interest ONLY (excludes bonds)
   const savingsInt = Math.max(0, osInputs.savingsInterest || 0);
