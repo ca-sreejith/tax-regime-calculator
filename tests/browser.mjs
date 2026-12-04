@@ -9,7 +9,7 @@ const server=createServer(async(req,res)=>{
   const path=resolve(root,'.'+new URL(req.url,'http://localhost').pathname);
   if(!path.startsWith(root+'/')) {res.writeHead(403);res.end();return;}
   const data=await readFile(path);
-  res.setHeader('content-type',extname(path)==='.js'?'text/javascript':'text/html; charset=utf-8');
+  res.setHeader('content-type',extname(path)==='.js'?'text/javascript':extname(path)==='.css'?'text/css; charset=utf-8':'text/html; charset=utf-8');
   res.end(data);
  } catch {res.writeHead(404);res.end();}
 });
@@ -37,11 +37,21 @@ try{
  await page.locator('[data-goto="2"]').first().click();
  await page.locator('[data-goto="3"]').click();
  assert.match(await output(),/26,000/);
+ assert.equal(await page.locator('#newTaxValue').textContent(),'₹26,000');
+ assert.equal(await page.locator('#printComputation').isEnabled(),true);
+ assert.equal(await page.locator('#taxSummary').isVisible(),true);
+ assert.equal(await page.locator('#newTaxTag').textContent(),'Lower tax');
+ assert.equal(await page.locator('[aria-current="step"]').count(),1);
+ await page.setViewportSize({width:390,height:844});
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+ await page.setViewportSize({width:1280,height:900});
  assert.equal(await page.locator('#computationError').textContent(),'');
  await change({salGross:1500000,hraSalary:600000,hraReceived:350000,hraRent:240000,hraCity:'pune',hraEligible:true});
  assert.match(await output(),/2,01,240/);
  await change({hraEligible:false});
  await fail();
+ assert.equal(await page.locator('#taxSummary').isVisible(),false);
+ assert.equal(await page.locator('#printComputation').isEnabled(),false);
  assert.equal(await output(),'');
  await change({hraEligible:true,filingCategory:'transferPricing'});
  assert.match(await page.locator('#dueDateText').textContent(),/30 November 2027/);
