@@ -1,0 +1,74 @@
+// Chapter VIII Deductions (Income-tax Act, 2025 — Sections 122 to 154)
+// Computes statutory caps and returns an itemized breakdown for the final computation sheet.
+export function computeDeductions(params) {
+  const {
+    isResident,
+    age,
+    salaryInputs = {},
+    osInputs = {},
+    ch8Inputs = {},
+    pgbpEnabled = false
+  } = params;
+
+  const isSenior = isResident && age >= 60;
+
+  // 1. Sec 123 / Sch XV (old 80C): Max ₹1,50,000 (Old Regime only)
+  const sec123 = Math.min(150000, Math.max(0, ch8Inputs.sec123 || 0));
+
+  // 2. Sec 124(3) (old 80CCD(1B)): Self / Minor NPS Tier-I max ₹50,000 (Old Regime only)
+  const sec124_3 = Math.min(50000, Math.max(0, ch8Inputs.sec124_3 || 0));
+
+  // 3. Sec 124(1)/(2) (old 80CCD(2)): Employer NPS capped at 14% (Govt) or 10% Old / 14% New (Other)
+  const eligibleNpsSalary = Math.max(0, salaryInputs.npsEligibleSalary || 0);
+  const actualEmployerNps = Math.max(0, salaryInputs.employerNps || 0);
+  const empType = salaryInputs.employerType || 'private'; // 'govt' | 'private'
+  const oldNpsCap = empType === 'govt' ? eligibleNpsSalary * 0.14 : eligibleNpsSalary * 0.10;
+  const newNpsCap = eligibleNpsSalary * 0.14;
+  const sec124_old = Math.min(actualEmployerNps, oldNpsCap);
+  const sec124_new = Math.min(actualEmployerNps, newNpsCap);
+
+  // 4. Sec 125(2) (old 80CCH): Central Govt Agniveer contribution (Allowed in BOTH regimes)
+  const sec125_2 = Math.max(0, ch8Inputs.sec125_2 || 0);
+
+  // 5. Sec 126 (old 80D): Health Insurance & Uninsured Senior Citizen Medical Expenditure
+  const selfSenior = isSenior || Boolean(ch8Inputs.spouseSenior);
+  const selfCap = selfSenior ? 50000 : 25000;
+  const parentsCap = ch8Inputs.parentsSenior ? 50000 : 25000;
+
+  const selfEligible = (ch8Inputs.sec126Self || 0) + (selfSenior ? (ch8Inputs.sec126SelfMedExp || 0) : 0);
+  const parentsEligible = (ch8Inputs.sec126Parents || 0) + (ch8Inputs.parentsSenior ? (ch8Inputs.sec126ParentsMedExp || 0) : 0);
+  const sec126 = Math.min(selfCap, Math.max(0, selfEligible)) + Math.min(parentsCap, Math.max(0, parentsEligible));
+
+  // 6. Sec 129 (old 80E), Sec 133 (old 80G), Sec 146 (old 80JJAA - allowed in BOTH if eligible)
+  const sec129 = Math.max(0, ch8Inputs.sec129 || 0);
+  const sec133 = Math.max(0, ch8Inputs.sec133 || 0);
+  const sec146 = pgbpEnabled ? Math.max(0, ch8Inputs.sec146 || 0) : 0;
+
+  // 7. Sec 153 (old 80TTA / 80TTB): Eligible bank/co-op/post-office deposit interest ONLY (excludes bonds)
+  const savingsInt = Math.max(0, osInputs.savingsInterest || 0);
+  const eligibleDepositFdInt = Math.max(0, osInputs.fdInterest || 0);
+  const sec153 = isSenior
+    ? Math.min(50000, savingsInt + eligibleDepositFdInt)
+    : Math.min(10000, savingsInt);
+
+  // 8. Other Chapter VIII (Sec 127/128/130/134/154)
+  const otherCh8 = Math.max(0, ch8Inputs.otherCh8 || 0);
+
+  const items = [
+    { label: 'Sec 123 / Sch XV (old 80C) — Investments & Payments', old: sec123, nw: 0 },
+    { label: 'Sec 124(3) (old 80CCD(1B)) — Self NPS Tier-I', old: sec124_3, nw: 0 },
+    { label: 'Sec 124(1)/(2) (old 80CCD(2)) — Employer NPS', old: sec124_old, nw: sec124_new },
+    { label: 'Sec 125(2) (old 80CCH) — Agniveer Corpus', old: sec125_2, nw: sec125_2 },
+    { label: 'Sec 126 (old 80D) — Health Insurance & Senior Med.', old: sec126, nw: 0 },
+    { label: 'Sec 129 (old 80E) — Education Loan Interest', old: sec129, nw: 0 },
+    { label: 'Sec 133 (old 80G) — Eligible Donations', old: sec133, nw: 0 },
+    { label: 'Sec 146 (old 80JJAA) — Additional Employee Cost', old: sec146, nw: sec146 },
+    { label: 'Sec 153 (old 80TTA/80TTB) — Deposit Interest', old: sec153, nw: 0 },
+    { label: 'Other Chapter VIII (Sec 127/128/130/134/154)', old: otherCh8, nw: 0 }
+  ].filter(item => item.old > 0 || item.nw > 0);
+
+  const totalOldRaw = items.reduce((sum, i) => sum + i.old, 0);
+  const totalNewRaw = items.reduce((sum, i) => sum + i.nw, 0);
+
+  return { items, totalOldRaw, totalNewRaw };
+}
