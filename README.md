@@ -1,23 +1,31 @@
-# Indian individual income tax comparison — development version
+# Indian individual income tax comparison — development release candidate
 
-Tax year 2026–27 only. The calculation is a comparison, not a return filing utility or legal advice. Inputs are taxable amounts in rupees, after independently verified exemptions, transaction-specific classification and statutory eligibility. No personal data is sent by the static calculator.
+**Scope:** Tax Year 2026–27 (Income-tax Act, 2025, as amended). This is an individual income-tax comparison before tax credits, interest and fees, not an ITR filing utility. Use independently established taxable amounts and eligibility. The static calculator does not transmit personal input data.
 
-## Supported scope
-- Ordinary resident individual slab income, salary standard deduction, independently computed HRA/exemptions, family pension, eligible bank interest.
-- Single house property; current-year ordinary business and capital losses where allocation is unambiguous. Carry-forward amounts are potential balances, subject to eligibility and filing rules.
-- Section 58 presumptive amounts with eligibility attestation; the application cannot verify documents, past opt-outs, or actual vehicle ownership.
-- Sections 196–198 gains and homogeneous surcharge scenarios; some mixed cases with no possible marginal relief.
-- Deductions are eligible amounts, not raw spending; AMT and special eligibility conditions must be independently checked.
+## Implemented and regression-tested
+- Ordinary old/new regime slabs, senior citizen thresholds, standard deduction, family pension, rebate, cess, rounding, surcharge and homogeneous marginal relief.
+- Rule 279 HRA for eligible accommodation and periods; other exemptions supplied as verified amounts; eligible employer NPS and Chapter VIII deduction limits, including shared preventive health check-up cap.
+- Single-property income and eligible current-year loss set-off, ordinary business and capital loss allocation when unambiguous, and independently verified eligible brought-forward balances separately for each regime.
+- Section 58 presumptive computation with eligibility confirmations, turnover and cash limits. Eligibility and past elections cannot be inferred from turnover alone.
+- Sections 196–198 capital gains, single-bucket basic-exemption adjustment, eligible property indexation comparison and 15% capped surcharge in supported cases.
+- Section 194 verified taxable VDA gains, lottery and net online gaming income at 30%, within supported income and loss limits.
+- Filing-category dates, income head reconciliation and warnings for unsupported cases. The tax-saving comparison does not establish legal eligibility to elect either regime.
 
-## Not yet supported / not certified
-Mixed-rate competing loss allocation, brought-forward losses, speculation/specified business, multi-property computation, dividend attribution at enhanced surcharge, mixed-income marginal relief near thresholds, complex grandfathering, nonresident special rates and treaty relief, agricultural partial integration, AMT, foreign tax credits, tax payment credits/interest, independently computed HRA/LTA and full deduction eligibility. Do not use results for such cases. No official utility reconciliation or browser end-to-end test has been completed.
+## Release blockers / unsupported scenarios
+Do not rely on a numerical result for cases outside the above scope. Not yet independently certified: competing capital-gain/loss allocations, multi-property computation, mixed-rate marginal relief near surcharge thresholds, enhanced surcharge with dividend attribution, complex grandfathering, loss allocation affecting deposit-interest deductions, speculation/specified business/unabsorbed depreciation, nonresident special rates and treaty relief, agricultural partial integration, AMT, foreign tax credits, tax payment credits, interest and fees. Section 194 mixed losses and amounts above the surcharge threshold are guarded. Eligibility-sensitive deductions require independently verified amounts. No complete reconciliation with official TY 2026–27 return utilities or exhaustive amendment review has been completed.
 
-## Maintenance
-Run npm test on Node 20+ (no external dependencies). Add a separate tax-year rules module, verify the applicable Act, Rules, amendments and notifications, and run independent statutory boundary tests. Unsupported years must not silently use current rates. The current configuration is a first extraction, not a claim that every annual constant has been migrated.
+The engine rejects identified ambiguous inputs rather than approximate a liability. This cannot detect facts that the user has not disclosed. Passing regression tests does not certify all statutory scenarios.
 
-## Primary sources
-- Income-tax Act 2025 as amended: https://www.incometaxindia.gov.in/en/income-tax-act-202511
+## Tests and maintenance
+- `npm test` — native Node regression suite (no production dependencies).
+- Optional browser test: install Playwright in a development environment, install Chromium and run `node tests/browser.mjs`. GitHub Actions also runs these checks.
+- Annual monetary constants live in `src/rules/ty-2026-27.js`. Unsupported years are rejected. For a new year, create and wire a separate configuration, review the applicable Act, Finance Act, Rules, amendments, notifications and transitional provisions, and rerun independent statutory boundary tests. Do not merely copy the old rates.
+- Keep the existing visual design separate from tax-rule changes. Publish only after computation, browser and independent statutory reconciliation checks pass.
+
+## Primary legal references
+- Income-tax Act 2025: https://www.incometaxindia.gov.in/en/income-tax-act-202511
 - Finance Act 2026: https://www.incometaxindia.gov.in/documents/d/guest/finance-act-2026-pdf-1
 - Section 202: https://wmstatic-prd.incometaxindia.gov.in/web/guest/w/section-202-78
+- Income-tax Rules, 2026: consult Rule 279 and applicable rules as amended.
 
-Development branch; not release-certified.
+**Development branch, not a release certification.**
