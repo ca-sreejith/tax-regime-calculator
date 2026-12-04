@@ -10,7 +10,7 @@ export function computeCapitalGainsTax(params) {
     ltcg198 = 0,               // LTCG on STT-paid listed equity / equity MF / business trust (12.5% > ₹1.25L)
     ltcg197Other = 0,          // LTCG on other assets (gold, unlisted shares, post-23-Jul-2024 property) (12.5%)
     ltcg197PropUnindexed = 0,  // LTCG on land/building acquired before 23-Jul-2024 (unindexed gain)
-    ltcg197PropIndexed = 0     // LTCG on land/building acquired before 23-Jul-2024 (indexed gain)
+    ltcg197PropIndexed = null     // LTCG on land/building acquired before 23-Jul-2024 (indexed gain)
   } = params;
 
   const s196 = Math.max(0, stcg196);
@@ -44,7 +44,7 @@ export function computeCapitalGainsTax(params) {
 
   let tax197Prop = tax197Prop125;
   let grandfatheringRelief = 0;
-  if (isResident && s197PropUnidx > 0) {
+  if (isResident && s197PropUnidx > 0 && ltcg197PropIndexed !== null && Number.isFinite(ltcg197PropIndexed) && ltcg197PropIndexed >= 0) {
     // Indexed comparison also receives the same basic exemption shortfall offset
     const taxable197PropIdx = Math.max(0, s197PropIdx - used197Prop);
     const tax197Prop20Idx = taxable197PropIdx * 0.20;
