@@ -16,7 +16,7 @@ export function computeRebateSec156({
 
   if (regime === 'old') {
     if (totalIncome <= 500000) {
-      // Sec 198(6): Rebate u/s 156 is not available against Sec 198 LTCG tax
+      // Sec 198(7): Rebate u/s 156 is not available against Sec 198 LTCG tax
       const eligibleTax = Math.max(0, normalTax + (specialCgTax - tax198));
       const rebate = Math.min(12500, eligibleTax);
       return {
@@ -40,12 +40,13 @@ export function computeRebateSec156({
 
   // Section 156 Marginal Relief above ₹12,00,000 (on normal income tax portion)
   const excessIncome = totalIncome - 1200000;
-  if (normalTax > excessIncome) {
-    const marginalRelief156 = normalTax - excessIncome;
+  const totalTax = normalTax + specialCgTax;
+  const marginalRelief156 = Math.min(normalTax, Math.max(0, totalTax - excessIncome));
+  if (marginalRelief156 > 0) {
     return {
       rebate: 0,
       marginalRelief156,
-      taxAfterRebate: excessIncome + specialCgTax
+      taxAfterRebate: totalTax - marginalRelief156
     };
   }
 
