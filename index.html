@@ -410,7 +410,7 @@
     <div class="header-layout">
       <div><h1>Income-tax Act, 2025 — Tax Regime Comparison &amp; Computation Sheet</h1>
       <p>Tax Year 2026–27 • Old Regime vs. New Regime (Section 202)</p></div>
-      <div class="header-actions"><button class="theme-toggle" id="themeToggle" type="button" aria-pressed="false">Dark mode</button></div>
+      <div class="header-actions"><button class="theme-toggle theme-switch" id="themeToggle" type="button" role="switch" aria-label="Dark mode" aria-checked="false"><span class="theme-slider" aria-hidden="true"></span></button></div>
     </div>
   </header>
 
@@ -862,6 +862,11 @@
         <button type="button" class="btn secondary" data-goto="2">← Edit Income &amp; Deductions</button>
         <button type="button" class="btn" id="printReport" disabled>Print / Save Computation PDF</button>
       </div>
+      <aside class="panel professional-help" id="professionalHelp" aria-labelledby="professionalHeading">
+        <div><h3 id="professionalHeading">Talk to a professional</h3>
+        <p>Need help with complex income, deductions or filing requirements? Consult a qualified tax professional. Contact the project author for guidance on finding appropriate assistance.</p></div>
+        <a class="professional-link" id="professionalContact" href="https://www.linkedin.com/in/casreejith/" target="_blank" rel="noopener noreferrer">Connect on LinkedIn ↗</a>
+      </aside>
     </section>
     <p class="privacy-note">Privacy: tax inputs are processed in your browser and are not sent to a server.</p>
     <footer class="author-footer" id="authorFooter">
@@ -882,6 +887,7 @@
     import { AUTHOR, authorDisplayName } from './src/author.js';
     import { getStatutoryAge } from './src/tax-slabs.js';
     import { initializeFieldHelp } from './src/field-help.js';
+    import { initializeCurrencyFields, parseCurrency } from './src/currency-input.js';
 
     document.querySelector('meta[name="author"]').content = authorDisplayName();
     document.getElementById('authorCredit').textContent = AUTHOR.credit;
@@ -896,8 +902,7 @@
     function applyTheme() {
       const dark = explicitTheme ? explicitTheme === 'dark' : systemTheme.matches;
       document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-      themeToggle.setAttribute('aria-pressed', String(dark));
-      themeToggle.textContent = dark ? 'Light mode' : 'Dark mode';
+      themeToggle.setAttribute('aria-checked', String(dark));
     }
     applyTheme();
     themeToggle.addEventListener('click', () => {
@@ -918,7 +923,7 @@
       const el = document.getElementById(id);
       if (el.validity.badInput) throw new RangeError('Invalid numeric input: ' + id);
       if (el.value === '') return 0;
-      const n = Number(el.value);
+      const n = el.dataset.currency === 'true' ? parseCurrency(el.value) : Number(el.value);
       if (!Number.isFinite(n) || (n < 0 && !['netProfit','netProfitNew','stcg196','ltcg198','ltcg197Other','otherStcg'].includes(id)) || Math.abs(n) > Number.MAX_SAFE_INTEGER) throw new RangeError('Invalid or unsupported amount: ' + id);
       return n;
     };
@@ -1316,6 +1321,7 @@
       if(headIds.includes(id)&&chk(id)) document.getElementById('noIncomeConfirmed').checked=false;
       render();
     }
+    initializeCurrencyFields();
     document.querySelectorAll('input, select').forEach(el => {
       el.addEventListener('input', handleInput);
       el.addEventListener('change', handleInput);
