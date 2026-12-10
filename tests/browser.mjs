@@ -98,7 +98,13 @@ try{
  assert.equal(await page.locator('#professionalHelp').isVisible(),true);
  assert.equal(await page.locator('#professionalContact').getAttribute('href'),'https://www.linkedin.com/in/casreejith/');
  assert.match(await page.locator('#professionalHelp').textContent(),/consult a qualified tax professional/);
- assert.match(await page.locator('#professionalContact').textContent(),/Connect with the developer/);
+ assert.match(await page.locator('#professionalContact').textContent(),/Connect with the creator/);
+ assert.match(await page.locator('#authorLinkedin').textContent(),/Connect with the creator/);
+ const assertAssistanceSpacing=async()=> {
+  const gap=await page.evaluate(()=>document.querySelector('#professionalHelp').getBoundingClientRect().top-document.querySelector('#step3 .nav-bar').getBoundingClientRect().bottom);
+  assert.ok(gap>=20,'Assistance panel must have at least 20px clearance from navigation buttons');
+ };
+ await assertAssistanceSpacing();
  assert.match(await page.locator('#professionalHelp').textContent(),/Project feedback/);
  await page.emulateMedia({media:'print'});
  assert.equal(await page.locator('#professionalHelp').isVisible(),false);
@@ -109,6 +115,7 @@ try{
  for(const width of [360,375,390,412]) {
   await page.setViewportSize({width,height:844});
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= window.innerWidth),true);
+  await assertAssistanceSpacing();
  }
  await page.locator('[data-step="1"]').click();
  await page.getByRole('button',{name:'Help: Residential Status (required)',exact:true}).click();
