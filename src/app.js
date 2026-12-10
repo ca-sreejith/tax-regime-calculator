@@ -1,6 +1,6 @@
 import { initializeDetailedForms, syncDetailedForms, readDetailedRows, readBusinessDetails } from './detail-forms.js';
 import { runTaxComparison } from './engine.js';
-    import { getTaxRules } from './rules/ty-2026-27.js';
+    import { getTaxRules } from './rules/index.js';
     import { computePresumptiveProfit } from './presumptive.js';
     import { AUTHOR, authorDisplayName } from './author.js';
     import { getStatutoryAge } from './tax-slabs.js';
@@ -124,7 +124,7 @@ import { runTaxComparison } from './engine.js';
       if (!chk('pgbpEnabled')) return 0;
       const mode = document.getElementById('pgbpMode').value;
       if (mode === 'normal') return chk('businessDetailed') ? 0 : num('netProfit');
-      return computePresumptiveProfit(presumptiveInputs(mode), document.getElementById('residentialStatus').value !== 'non-resident');
+      return computePresumptiveProfit(presumptiveInputs(mode), document.getElementById('residentialStatus').value !== 'non-resident', getTaxRules());
     }
 
     function presumptiveInputs(mode) {
