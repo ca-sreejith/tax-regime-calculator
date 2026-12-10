@@ -5,7 +5,7 @@ const flag=(v,name)=>{if(typeof v!=='boolean')throw new TypeError('Confirm '+nam
 const date=(v)=>{if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v))throw new RangeError('Enter ISO dates');const d=new Date(v+'T00:00:00Z');if(!Number.isFinite(d.getTime())||d.toISOString().slice(0,10)!==v)throw new RangeError('Invalid transaction date');return d;};
 export function computePropertyDetails(properties) {
  if(!Array.isArray(properties)||properties.length===0)throw new RangeError('Add at least one property');
- let selfCount=0, selfInterest=0, letOutNet=0;
+ let selfCount=0, highInterest=0, lowInterest=0, letOutNet=0;
  const rows=properties.map(p=>{
   if(!p||typeof p!=='object'||p.verified!==true)throw new RangeError('Verify property classification and interest eligibility');
   const current=money(p.interest??0,'current interest'),prior=money(p.priorInterest??0,'eligible pre-construction interest');
@@ -19,7 +19,7 @@ export function computePropertyDetails(properties) {
    const ceiling=p.ceiling;
    if(![30000,200000].includes(ceiling))throw new RangeError('Confirm applicable self-occupied interest ceiling');
    const allowed=Math.min(ceiling,interest*share);
-   selfInterest+=allowed;
+   if(ceiling===30000) lowInterest+=allowed; else highInterest+=allowed;
    return {type:p.type,nav:0,interest:interest*share,oldIncome:-allowed,newIncome:0};
   }
   if(!['letout','deemed'].includes(p.type))throw new RangeError('Invalid property classification');
@@ -40,7 +40,8 @@ export function computePropertyDetails(properties) {
   return {type:p.type,gav:gav*share,nav,interest:interest*share,oldIncome:net,newIncome:net};
  });
  if(selfCount>2)throw new RangeError('Only two qualifying houses can have nil annual value');
- return {rows,selfCount,selfInterest:Math.min(200000,selfInterest),letOutNet,oldNet:letOutNet-Math.min(200000,selfInterest),newNet:letOutNet};
+ const selfInterest=Math.min(200000,highInterest+Math.min(30000,lowInterest));
+ return {rows,selfCount,selfInterest,letOutNet,oldNet:letOutNet-selfInterest,newNet:letOutNet};
 }
 export function computeDirectCapitalGains(transactions) {
  if(!Array.isArray(transactions)||transactions.length===0)throw new RangeError('Add at least one sale transaction');
