@@ -97,6 +97,9 @@ try{
  assert.equal(await page.locator('#printReport').isDisabled(),false);
  assert.equal(await page.locator('#professionalHelp').isVisible(),true);
  assert.equal(await page.locator('#professionalContact').getAttribute('href'),'https://www.linkedin.com/in/casreejith/');
+ assert.match(await page.locator('#professionalHelp').textContent(),/consult a qualified tax professional/);
+ assert.match(await page.locator('#professionalContact').textContent(),/Connect with the developer/);
+ assert.match(await page.locator('#professionalHelp').textContent(),/Project feedback/);
  await page.emulateMedia({media:'print'});
  assert.equal(await page.locator('#professionalHelp').isVisible(),false);
  assert.equal(await page.locator('#authorFooter').isVisible(),true);
