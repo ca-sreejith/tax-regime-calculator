@@ -1,40 +1,72 @@
-# Indian individual income tax comparison — development release candidate
+# Indian Tax Regime Calculator
 
-**Scope:** Tax Year 2026–27 (Income-tax Act, 2025, as amended). This is an individual income-tax comparison before tax credits, interest and fees, not an ITR filing utility. Use independently established taxable amounts and eligibility. The static calculator does not transmit personal input data.
+[![Tax accuracy regression](https://github.com/ca-sreejith/tax-regime-calculator/actions/workflows/accuracy.yml/badge.svg)](https://github.com/ca-sreejith/tax-regime-calculator/actions/workflows/accuracy.yml)
 
-## Implemented and regression-tested
-- Ordinary old/new regime slabs, senior citizen thresholds, standard deduction, family pension, rebate, cess, rounding, surcharge and homogeneous marginal relief.
-- Rule 279 HRA for eligible accommodation and periods; other exemptions supplied as verified amounts; eligible employer NPS and Chapter VIII deduction limits, including shared preventive health check-up cap.
-- Single-property and verified aggregate multi-property income (up to two eligible nil-value houses, combined let-out NAV and interest), intra-head adjustment and eligible current-year loss set-off, ordinary business and capital loss allocation when unambiguous, and independently verified eligible brought-forward balances separately for each regime.
-- Section 58 presumptive computation with eligibility confirmations, turnover and cash limits. Eligibility and past elections cannot be inferred from turnover alone.
-- Sections 196–198 capital gains, single-bucket basic-exemption adjustment, eligible property indexation comparison and 15% capped surcharge in supported cases.
-- Section 194 verified taxable VDA gains, lottery and net online gaming income at 30%, within supported income and loss limits, including standalone Section 194 surcharge and marginal relief.
-- Filing-category dates, income head reconciliation and warnings for unsupported cases. The tax-saving comparison does not establish legal eligibility to elect either regime.
+A browser-based comparison of individual income tax under the old and new regimes for Tax Year 2026–27 (Income-tax Act, 2025, as amended).
 
-## Release blockers / unsupported scenarios
-Do not rely on a numerical result for cases outside the above scope. Not yet independently certified: competing capital-gain/loss allocations, property-specific annual valuation and interest eligibility (aggregate inputs require independent verification), mixed-rate marginal relief near surcharge thresholds, enhanced surcharge with dividend attribution, complex grandfathering, loss allocation affecting deposit-interest deductions, speculation/specified business/unabsorbed depreciation, nonresident special rates and treaty relief, agricultural partial integration, AMT, foreign tax credits, tax payment credits, interest and fees. Section 194 mixed losses and mixed-rate amounts above the surcharge threshold are guarded. Eligibility-sensitive deductions require independently verified amounts. No complete reconciliation with official TY 2026–27 return utilities or exhaustive amendment review has been completed.
+**Status: development preview.** Intended for selected income scenarios, not return filing or personalised tax advice. Independent statutory reconciliation and professional review are pending.
 
-The engine rejects identified ambiguous inputs rather than approximate a liability. This cannot detect facts that the user has not disclosed. Passing regression tests does not certify all statutory scenarios.
+## Features
 
-## Tests and maintenance
-- Release-readiness regression suite adds a separate piecewise ordinary-income reference (5,760 comparisons), malformed input guards, aggregate property and standalone Section 194 boundary cases. See the GitHub Actions result for the exact commit; do not infer professional certification from passing tests.
-- `npm test` — native Node regression suite (no production dependencies).
-- Optional browser test: install Playwright in a development environment, install Chromium and run `node tests/browser.mjs`. GitHub Actions also runs these checks.
-- Annual monetary constants live in `src/rules/ty-2026-27.js`. Unsupported years are rejected. For a new year, create and wire a separate configuration, review the applicable Act, Finance Act, Rules, amendments, notifications and transitional provisions, and rerun independent statutory boundary tests. Do not merely copy the old rates.
-- Keep the existing visual design separate from tax-rule changes. Publish only after computation, browser and independent statutory reconciliation checks pass.
+- Three-step taxpayer profile, income and deduction entry, and tax comparison.
+- Itemised computation, Indian currency formatting and printable statements.
+- Responsive layouts, light/dark themes and contextual field guidance.
+- Local calculation in the browser; taxpayer inputs are not transmitted by the application.
 
-## Primary legal references
-- Income-tax Act 2025: https://www.incometaxindia.gov.in/en/income-tax-act-202511
-- Finance Act 2026: https://www.incometaxindia.gov.in/documents/d/guest/finance-act-2026-pdf-1
-- Section 202: https://wmstatic-prd.incometaxindia.gov.in/web/guest/w/section-202-78
-- Income-tax Rules, 2026: consult Rule 279 and applicable rules as amended.
+## Supported scope
 
-**Development branch, not a release certification.**
+| Income / calculation | Coverage |
+| --- | --- |
+| Salary, pension, bank interest, family pension | Ordinary taxable amounts and supported deductions |
+| House property | Single property or independently verified aggregate inputs |
+| Business and professional income | Ordinary taxable profit and eligible presumptive schemes |
+| Capital gains and losses | Selected rate categories and unambiguous allocations |
+| VDA, lottery, online gaming | Verified amounts within supported scenarios |
 
-## V1 presentation preview
-Designed and developed by **Sreejith S** — [LinkedIn](https://www.linkedin.com/in/casreejith/).
+Complex mixed-rate surcharge, competing loss allocations, international taxation, agricultural integration, AMT, tax credits, interest and fees are not fully supported. Read [calculation scope and limitations](docs/tax-scope.md) before relying on a result.
 
-Author name, optional designation, public build provenance and profile link are maintained in `src/author.js`. The website and browser-printed report share the same author footer. The print layout includes a non-personal build-origin identifier; it is not a cryptographic signature or copy protection. Browser Print / Save as PDF does not reliably permit custom PDF metadata. No taxpayer inputs are sent to a watermark service. The theme preference alone may be stored locally. The V1 UI preview does not supersede the tax accuracy release blockers above.
+## Run locally
 
-### Profile validation and field help
-Required residential status and valid date of birth, optional report name, explicit income-head selection or zero-income confirmation. Forward navigation checks the profile, and calculation navigation stops on input errors. Contextual help is available through keyboard-accessible question-mark buttons. The public version badge is removed; internal release tracking remains.
+Requirements: Node.js 20+ for unit tests; Python 3 or an equivalent static HTTP server to preview the site.
+
+```sh
+git clone https://github.com/ca-sreejith/tax-regime-calculator.git
+cd tax-regime-calculator
+python -m http.server 8000 --bind 127.0.0.1
+```
+
+Open http://localhost:8000/ in a browser. No backend or production npm dependencies are required. Serve over HTTP rather than opening the HTML file directly, because the application uses ES modules.
+
+## Tests
+
+```sh
+npm test
+npm install --no-save --package-lock=false playwright@1.56.1
+npx playwright install chromium
+node tests/browser.mjs
+```
+
+GitHub Actions runs the Node suite and Chromium checks. The suite includes a separate 5,760-comparison ordinary-income boundary matrix; test results demonstrate covered behaviour, not exhaustive legal correctness.
+
+## Project structure
+
+```text
+index.html          Application markup
+assets/             Base styles and responsive presentation
+src/
+  app.js            Browser controller and rendering
+  engine.js         Regime computation orchestration
+  rules/            Tax-year-specific statutory constants
+  *.js              Tax calculations, input parsing and field help
+tests/              Unit, expected-value and browser regression tests
+docs/               Supported scope and maintenance guidance
+.github/workflows/  Continuous integration
+```
+
+The tax engine is separate from the browser interface. Annual updates require a new rules configuration, amendment review and independent expected-value tests; see [maintenance guidance](docs/maintenance.md).
+
+## Author
+
+Designed and developed by **Sreejith S** — [LinkedIn](https://www.linkedin.com/in/casreejith/). For project defects and technical suggestions, use [GitHub issues](https://github.com/ca-sreejith/tax-regime-calculator/issues). For personal tax matters, consult a qualified tax professional.
+
+No independent professional certification is claimed. A public repository is not in itself a grant of an open-source licence.
