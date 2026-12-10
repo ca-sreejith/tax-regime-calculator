@@ -12,7 +12,7 @@
   <header>
     <div class="header-layout">
       <div><h1>Income-tax Act, 2025 — Tax Regime Comparison &amp; Computation Sheet</h1>
-      <p>Tax Year 2026–27 • Old Regime vs. New Regime (Section 202)</p><p>Development preview · Selected income scenarios · Independent statutory review pending</p></div>
+      <p>Tax Year 2026–27 • Old Regime vs. New Regime (Section 202)</p><p>Version 1.0 development preview · Non-audit individual cases only · Not for filing</p></div>
       <div class="header-actions"><button class="theme-toggle theme-switch" id="themeToggle" type="button" role="switch" aria-label="Dark mode" aria-checked="false"><span class="theme-slider" aria-hidden="true"></span></button></div>
     </div>
   </header>
@@ -216,6 +216,9 @@
             <label class="toggle-label"><input type="checkbox" id="multipleVerified" /> I verified property classifications, net annual values and eligible interest limits.</label>
           </div>
         </div>
+      
+        <label class="toggle-label"><input type="checkbox" id="hpDetailed"/> Enter each property separately</label>
+        <div id="hpDetails" class="hidden"><p>Enter whole-property amounts and your share. Select a qualifying ceiling and verify the expected rent, vacancy, unrealised rent and interest.</p><div data-detail-rows></div><button type="button" class="btn secondary" data-add-row>Add another property</button></div>
       </div>
 
       <!-- Head 3: Business / Profession -->
@@ -288,6 +291,9 @@
             <span id="computedPgbpBadge" style="font-size:12.5px; font-weight:700; color:var(--primary);">Taxable PGBP Income: ₹0</span>
           </div>
         </div>
+      
+        <label class="toggle-label"><input type="checkbox" id="businessDetailed"/> Compute from regular books</label>
+        <div id="businessDetails" class="hidden"><p>Reconcile regular book profit separately for each regime. Enter verified tax adjustments, not estimated disallowances. Audit cases are excluded.</p><div data-detail-rows></div></div>
       </div>
 
       <!-- Head 4: Capital Gains -->
@@ -322,6 +328,9 @@
             <small>Blank means no indexation comparison. Enter zero only if independently verified.</small>
           </div>
         </div>
+      
+        <label class="toggle-label"><input type="checkbox" id="cgDetailed"/> Enter individual sale transactions</label>
+        <div id="cgDetails" class="hidden"><p>For straightforward domestic sales only. Enter statutory consideration and allowable costs; STT is not deductible. Older indexed property, grandfathered equity, special cost rules and exemption claims require separate review.</p><div data-detail-rows></div><button type="button" class="btn secondary" data-add-row>Add another transaction</button></div>
       </div>
 
       <!-- Head 5: Other Sources -->
