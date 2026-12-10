@@ -1,4 +1,5 @@
-import { TY2026, getTaxRules } from './rules/ty-2026-27.js';
+import { computeDirectCapitalGains, computeRegularBusiness, computeOtherSourceDetails } from './transaction-computation.js';
+import { getTaxRules } from './rules/index.js';
 // Master Computation Engine (Income-tax Act, 2025 — Tax Year 2026–27)
 // Integrates rounding, slabs, house property loss set-off, Chapter VIII deductions,
 // special-rate capital gains, Sec 156 rebate, surcharge marginal relief, and exact breakeven.
@@ -26,13 +27,14 @@ function computeSingleRegime({
   otherStcg,
   cgInputs,
   specialIncome30=0,
-  ch8DeductionRaw
+  ch8DeductionRaw,
+  rules
 }) {
   const isNew = regime === 'new';
-  const surchargeRules=TY2026.surcharge;
+  const surchargeRules=rules.surcharge;
   const t=surchargeRules.thresholds;
   const r=surchargeRules.rates;
-  const slabs = isNew ? getNewRegimeSlabs() : getOldRegimeSlabs(age, isResident);
+  const slabs = isNew ? getNewRegimeSlabs(rules) : getOldRegimeSlabs(age, isResident, rules);
   const basicExemptionLimit = slabs[0].limit;
 
   // Gross Total Income split into Normal Income (including Dividend & non-STT STCG) vs Special-Rate CG
@@ -58,7 +60,7 @@ function computeSingleRegime({
   // Chapter VIII deductions apply ONLY against normal income (cannot reduce Sec 196/197/198 CG)
   const allowedCh8 = Math.min(grossNormalIncome, Math.max(0, ch8DeductionRaw));
   const unroundedTotalIncome = Math.max(0, (grossNormalIncome - allowedCh8) + specialCgTotal + specialIncome30);
-  const totalIncome = roundSec516(unroundedTotalIncome);
+  const totalIncome = roundSec516(unroundedTotalIncome, rules);
 
   // Special income taxed under Section 194 does not qualify for basic-exemption offset.
   // Keep rounded buckets consistent and reject ambiguous rounding across different special rates.
@@ -75,7 +77,7 @@ function computeSingleRegime({
   }
   const taxableNormalIncome = Math.max(0, totalIncome - specialCgTotal - specialIncome30);
   if (specialIncome30>0 && totalIncome>t[0] && (taxableNormalIncome>0 || specialCgTotal>0)) throw new RangeError('Mixed Section 194 income above the surcharge threshold requires manual verification.');
-  const specialTax30=specialIncome30*TY2026.specialIncomeRate;
+  const specialTax30=specialIncome30*rules.specialIncomeRate;
   if (isResident && taxableNormalIncome+specialIncome30 < basicExemptionLimit && cgKeys.filter(k => cgInputs[k] > 0).length > 1) {
     throw new RangeError('Multiple special-rate gains with unused basic exemption require verified allocation.');
   }
@@ -89,7 +91,7 @@ function computeSingleRegime({
     basicExemptionLimit,
     normalTaxableIncome: taxableNormalIncome+specialIncome30,
     ...cgInputs
-  });
+  }, rules);
 
   // 3. Section 156 Tax Rebate & Marginal Relief
   const rebateResult = computeRebateSec156({
@@ -99,7 +101,7 @@ function computeSingleRegime({
     normalTax,
     specialCgTax: cgResult.totalSpecialCgTax+specialTax30,
     tax198: cgResult.tax198
-  });
+  }, rules);
 
   // 4. Split post-rebate tax into uncapped normal tax vs 15%-capped tax (Dividend + Sec 196/197/198 CG)
   const netNormalAndDivTax = Math.max(0, rebateResult.taxAfterRebate - cgResult.totalSpecialCgTax - specialTax30);
@@ -128,16 +130,16 @@ function computeSingleRegime({
     if (uncappedIncome > t[2]) thresholds.push(t[2]);
     if (!isNew && uncappedIncome > t[3]) thresholds.push(t[3]);
     const threshold = thresholds.reverse().find(t => totalIncome > t);
-    const raw = rawSurchargeAmount(totalIncome,uncappedNormalTaxNet,cappedTaxNet,isNew,uncappedIncome).amount;
+    const raw = rawSurchargeAmount(totalIncome,uncappedNormalTaxNet,cappedTaxNet,isNew,uncappedIncome,rules).amount;
     noReliefPossible = dividendIncome === 0 && !cgInputs.ltcg197PropUnindexed && threshold !== undefined && (threshold >= t[2] ? uncappedIncome : totalIncome) - threshold >= rebateResult.taxAfterRebate + raw;
     if (!noReliefPossible) throw new RangeError('Mixed-income surcharge near a threshold, dividends or indexed property require manual verification.');
   }
   const evaluateAtThreshold = (thresholdIncome) => {
-    const tNormal = pureSection194 ? thresholdIncome * TY2026.specialIncomeRate : pureSpecial ? 0 : computeProgressiveTax(thresholdIncome, slabs).tax;
+    const tNormal = pureSection194 ? thresholdIncome * rules.specialIncomeRate : pureSpecial ? 0 : computeProgressiveTax(thresholdIncome, slabs).tax;
     const thresholdCg = Object.fromEntries(cgKeys.map(k => [k, pureSpecial && cgInputs[k] > 0 ? thresholdIncome : 0]));
     const tCg = pureSpecial ? computeCapitalGainsTax({
       isResident, basicExemptionLimit, normalTaxableIncome: 0, ...thresholdCg
-    }).totalSpecialCgTax : 0;
+    }, rules).totalSpecialCgTax : 0;
     const ordinary = pureOrdinary || pureSection194 ? tNormal : 0;
     const capped = pureOrdinary || pureSection194 ? 0 : tNormal + tCg;
     const rate = thresholdIncome > t[3] && !isNew ? r[3] :
@@ -155,13 +157,13 @@ function computeSingleRegime({
     isNewRegime: isNew,
     uncappedIncome: Math.max(0, totalIncome - specialCgTotal - dividendIncome),
     computeTaxAtThresholdFn: noReliefPossible ? undefined : evaluateAtThreshold
-  });
+  }, rules);
 
   // 6. Health & Education Cess @ 4% + Section 516 Rounding
   const taxBeforeCess = rebateResult.taxAfterRebate + surchargeResult.netSurcharge;
-  const cess = taxBeforeCess * TY2026.cess;
+  const cess = taxBeforeCess * rules.cess;
   const exactTotalTax = taxBeforeCess + cess;
-  const finalTax = roundSec516(exactTotalTax);
+  const finalTax = roundSec516(exactTotalTax, rules);
 
   return {
     regime,
@@ -219,6 +221,18 @@ function solveExactBreakevenDeduction(baseOldParams, targetNewTax, maxAdditional
 export function runTaxComparison(input) {
   if (!input || typeof input !== 'object') throw new TypeError('Missing taxpayer inputs.');
   const rules = getTaxRules(input.taxYear);
+  if(input.auditRequired===true || input.transferPricing===true || input.treatyRelief===true) throw new RangeError('Audit, transfer pricing and DTAA cases are outside Version 1.0 scope.');
+  let transactionDetails = null, businessDetails = null;
+  if(input.capitalGains?.enabled && input.capitalGains.transactions !== undefined) {
+    if(input.residentialStatus==='non-resident') throw new RangeError('Direct transaction mode is limited to domestic resident cases.');
+    transactionDetails=computeDirectCapitalGains(input.capitalGains.transactions,rules);
+    input={...input,capitalGains:{enabled:true,...transactionDetails.buckets}};
+  }
+  if(input.pgbp?.enabled && input.pgbp.details !== undefined) {
+    if(input.pgbp.mode && input.pgbp.mode!=='normal') throw new RangeError('Regular business details cannot be combined with presumptive taxation.');
+    businessDetails=computeRegularBusiness(input.pgbp.details,rules);
+    input={...input,pgbp:{enabled:true,mode:'normal',netProfit:businessDetails.old,netProfitNew:businessDetails.new}};
+  }
   if (input.unsupportedScenario === true) throw new RangeError('This income/deduction scenario is outside verified calculator coverage.');
   if (!['resident','non-resident','rnor'].includes(input.residentialStatus ?? 'resident')) throw new RangeError('Unknown residential status.');
   const isResident = input.residentialStatus !== 'non-resident';
@@ -229,8 +243,8 @@ export function runTaxComparison(input) {
     if (!Number.isFinite(dob.getTime()) || dob.toISOString().slice(0,10) !== input.dob || dob > new Date()) throw new RangeError('Invalid date of birth.');
   }
   // Reject malformed API inputs rather than silently coercing booleans, arrays or objects into money.
-  const flags = new Set(['enabled','eligible','claimLower','specialIncomeVerified','agniveerVerified','spouseSenior','parentsSenior','selfUninsuredVerified','parentsUninsuredVerified','sec146Verified','multipleVerified']);
-  const enums = {employerType:['govt','private'],type:['self','letout','multiple'],mode:['normal','44ad','44ada','44ae']};
+  const flags = new Set(['enabled','eligible','claimLower','specialIncomeVerified','agniveerVerified','spouseSenior','parentsSenior','selfUninsuredVerified','parentsUninsuredVerified','sec146Verified','multipleVerified','otherDetailsVerified']);
+  const enums = {employerType:['govt','private'],type:['self','letout','multiple','detailed'],mode:['normal','44ad','44ada','44ae']};
   for (const key of ['salary','houseProperty','pgbp','capitalGains','otherSources','deductions']) {
     const group = input[key] ?? {};
     if (typeof group !== 'object' || Array.isArray(group)) throw new TypeError(key + ': expected an input object.');
@@ -243,6 +257,10 @@ export function runTaxComparison(input) {
       }
       if (Object.hasOwn(enums,field)) {
         if (!enums[field].includes(value)) throw new RangeError(field + ': invalid selection.');
+        continue;
+      }
+      if (key === 'houseProperty' && field === 'properties' && group.type === 'detailed') {
+        if (!Array.isArray(value)) throw new TypeError('properties: expected an array.');
         continue;
       }
       if (key === 'salary' && field === 'hraPeriods') {
@@ -263,7 +281,7 @@ export function runTaxComparison(input) {
   const sal = input.salary || {};
   const grossSalary = sal.enabled ? Math.max(0, sal.gross || 0) : 0;
   // User supplies the legally eligible old-regime-only exemption, not gross HRA.
-  const hraExemption = sal.enabled ? computeHraExemption(sal.hraPeriods || []) : 0;
+  const hraExemption = sal.enabled ? computeHraExemption(sal.hraPeriods || [], rules) : 0;
   const otherExemptionOld = sal.enabled ? (sal.oldRegimeExemption || 0) : 0;
   if (hraExemption + otherExemptionOld > grossSalary) throw new RangeError('Combined salary exemptions exceed gross salary.');
   const exemptionOld = hraExemption + otherExemptionOld;
@@ -283,7 +301,7 @@ export function runTaxComparison(input) {
   // Head 3: Business / Profession (PGBP)
   const pgbp = input.pgbp || {};
   const presumptive = pgbp.enabled && pgbp.mode && pgbp.mode !== 'normal';
-  const netPgbp = pgbp.enabled ? (presumptive ? computePresumptiveProfit(pgbp,isResident) : (pgbp.netProfit || 0)) : 0;
+  const netPgbp = pgbp.enabled ? (presumptive ? computePresumptiveProfit(pgbp,isResident,rules) : (pgbp.netProfit || 0)) : 0;
   const netPgbpNew = pgbp.enabled ? (presumptive ? netPgbp : (pgbp.netProfitNew ?? netPgbp)) : 0;
   if (presumptive && input.deductions?.sec146 > 0) throw new RangeError('Section 146 requires separate verification; unavailable with this presumptive computation.');
 
@@ -305,7 +323,8 @@ export function runTaxComparison(input) {
   const savingsInterest = os.enabled ? Math.max(0, os.savingsInterest || 0) : 0;
   const fdInterest = os.enabled ? Math.max(0, os.fdInterest || 0) : 0;
   const dividendIncome = os.enabled ? Math.max(0, os.dividend || 0) : 0;
-  const otherOs = os.enabled ? Math.max(0, os.other || 0) : 0;
+  const otherDetails = os.enabled ? computeOtherSourceDetails(os,rules) : {taxableMoneyGifts:0,taxablePropertyGifts:0,taxableCompInterest:0};
+  const otherOs = os.enabled ? Math.max(0, os.other || 0) + otherDetails.taxableMoneyGifts + otherDetails.taxablePropertyGifts + otherDetails.taxableCompInterest : 0;
   const familyPension = os.enabled ? Math.max(0, os.familyPension || 0) : 0;
   const familyPensionDedOld = Math.min(familyPension / 3, rules.familyPension.old);
   const familyPensionDedNew = Math.min(familyPension / 3, rules.familyPension.new);
@@ -316,7 +335,7 @@ export function runTaxComparison(input) {
   if (sal.enabled && ((sal.npsEligibleSalary || 0) > grossSalary || (sal.employerNps || 0) > grossSalary || (sal.oldRegimeExemption || 0) > grossSalary)) throw new RangeError('Salary exemption, employer NPS and eligible salary must not exceed gross salary.');
   const totalOtherOld = netSalaryOld + Math.max(0,netPgbp) + normalOsIncome + familyPension - familyPensionDedOld + dividendIncome + otherStcg +
     ['stcg196','ltcg198','ltcg197Other','ltcg197PropUnindexed'].reduce((sum,k)=>sum+cgInputs[k],0);
-  hpResult = computeHouseProperty(input.houseProperty, totalOtherOld);
+  hpResult = computeHouseProperty(input.houseProperty, totalOtherOld,rules);
 
   // Chapter VIII Deductions (Sec 122–154)
   const deductions = computeDeductions({
@@ -326,9 +345,10 @@ export function runTaxComparison(input) {
     osInputs: os.enabled ? os : {},
     ch8Inputs: input.deductions || {},
     pgbpEnabled: Boolean(pgbp.enabled)
-  });
+  }, rules);
 
   const oldParams = {
+    rules,
     regime: 'old',
     isResident,
     age,
@@ -344,6 +364,7 @@ export function runTaxComparison(input) {
   };
 
   const newParams = {
+    rules,
     regime: 'new',
     isResident,
     age,
@@ -407,10 +428,11 @@ export function runTaxComparison(input) {
     meta: { isResident, age, taxYear: rules.id },
     broughtForward:{old:{remaining:bfOld.remaining,used:bfOld.used},new:{remaining:bfNew.remaining,used:bfNew.used}},
     capitalLosses,
+    transactionDetails, businessDetails,
     businessLosses: {oldCarryForward:businessOld.carryForward,newCarryForward:businessNew.carryForward,oldSetOff:businessOld.setOff,newSetOff:businessNew.setOff},
     businessBreakdown: { old: netPgbp, new: netPgbpNew },
     salaryBreakdown: { grossSalary, exemptionOld, hraExemption, otherExemptionOld, stdDedOld, stdDedNew, entAllowanceOld, profTaxOld, netSalaryOld, netSalaryNew },
-    otherSourcesBreakdown: { familyPension, familyPensionDedOld, familyPensionDedNew },
+    otherSourcesBreakdown: { ...otherDetails, familyPension, familyPensionDedOld, familyPensionDedNew },
     hpResult,
     deductions,
     old: oldResult,

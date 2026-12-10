@@ -1,5 +1,6 @@
+import { initializeDetailedForms, syncDetailedForms, readDetailedRows, readBusinessDetails } from './detail-forms.js';
 import { runTaxComparison } from './engine.js';
-    import { getTaxRules } from './rules/ty-2026-27.js';
+    import { getTaxRules } from './rules/index.js';
     import { computePresumptiveProfit } from './presumptive.js';
     import { AUTHOR, authorDisplayName } from './author.js';
     import { getStatutoryAge } from './tax-slabs.js';
@@ -122,8 +123,8 @@ import { runTaxComparison } from './engine.js';
     function computeEffectivePgbpProfit() {
       if (!chk('pgbpEnabled')) return 0;
       const mode = document.getElementById('pgbpMode').value;
-      if (mode === 'normal') return num('netProfit');
-      return computePresumptiveProfit(presumptiveInputs(mode), document.getElementById('residentialStatus').value !== 'non-resident');
+      if (mode === 'normal') return chk('businessDetailed') ? 0 : num('netProfit');
+      return computePresumptiveProfit(presumptiveInputs(mode), document.getElementById('residentialStatus').value !== 'non-resident', getTaxRules());
     }
 
     function presumptiveInputs(mode) {
@@ -192,6 +193,7 @@ import { runTaxComparison } from './engine.js';
         '44ae': 'Sec 58 Goods Carriage (old 44AE)'
       };
       document.getElementById('pgbpSchemeTag').textContent = schemeNames[pgbpMode];
+      syncDetailedForms();
     }
 
     function gatherInputs() {
@@ -209,7 +211,9 @@ import { runTaxComparison } from './engine.js';
           oldRegimeExemption: num('oldRegimeExemption'),
           hraPeriods: (num('hraReceived')>0 || num('hraRent')>0) ? [{salary:num('hraSalary'),hra:num('hraReceived'),rent:num('hraRent'),city:document.getElementById('hraCity').value,eligible:chk('hraEligible')}] : []
         },
-        houseProperty: {
+        auditRequired: document.getElementById('filingCategory').value==='audit' || (chk('pgbpEnabled') && !chk('businessNonAudit')),
+        transferPricing: document.getElementById('filingCategory').value==='transferPricing',
+        houseProperty: chk('hpEnabled') && chk('hpDetailed') ? {enabled:true,type:'detailed',properties:readDetailedRows('hpDetails')} : {
           enabled: chk('hpEnabled'),
           type: document.getElementById('hpType').value,
           selfOccupiedCap: num('selfOccupiedCap'),
@@ -217,12 +221,12 @@ import { runTaxComparison } from './engine.js';
           interest: num('hpInterest'),
           ...(document.getElementById('hpType').value === 'multiple' ? {selfOccupiedCount:num('selfOccupiedCount'),selfEligibleInterest:num('selfEligibleInterest'),multipleVerified:chk('multipleVerified')} : {})
         },
-        pgbp: {
+        pgbp: chk('pgbpEnabled') && document.getElementById('pgbpMode').value==='normal' && chk('businessDetailed') ? {enabled:true,mode:'normal',details:readBusinessDetails()} : {
           enabled: chk('pgbpEnabled'),
           netProfit: effectiveProfit,
           ...(document.getElementById('pgbpMode').value === 'normal' ? {mode:'normal',netProfitNew:document.getElementById('netProfitNew').value === '' ? effectiveProfit : num('netProfitNew')} : presumptiveInputs(document.getElementById('pgbpMode').value))
         },
-        capitalGains: {
+        capitalGains: chk('cgEnabled') && chk('cgDetailed') ? {enabled:true,transactions:readDetailedRows('cgDetails')} : {
           enabled: chk('cgEnabled'),
           stcg196: num('stcg196'),
           ltcg198: num('ltcg198'),
@@ -238,6 +242,7 @@ import { runTaxComparison } from './engine.js';
           dividend: num('dividend'),
           other: num('otherOs'),
           familyPension: num('familyPension'),
+          nonExemptMoneyGifts:num('nonExemptMoneyGifts'),verifiedPropertyGiftIncome:num('verifiedPropertyGiftIncome'),enhancedCompInterest:num('enhancedCompInterest'),otherDetailsVerified:chk('otherDetailsVerified'),
           lotteryWinnings:num('lotteryWinnings'),onlineGamingNetWinnings:num('onlineGamingNetWinnings'),vdaTaxableGain:num('vdaTaxableGain'),specialIncomeVerified:chk('specialIncomeVerified')
         },
         unsupportedScenario: chk('unsupportedScenario'),
@@ -444,6 +449,7 @@ import { runTaxComparison } from './engine.js';
       el.addEventListener('change', handleInput);
     });
     initializeFieldHelp();
+    initializeDetailedForms(render);
     document.getElementById('resetBtn1').addEventListener('click', () => {
       window.location.reload();
     });

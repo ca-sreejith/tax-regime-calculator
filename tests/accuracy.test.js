@@ -4,7 +4,7 @@ import {runTaxComparison} from '../src/engine.js';
 import {computePresumptiveProfit} from '../src/presumptive.js';
 import {roundSec516} from '../src/rounding.js';
 import {getStatutoryAge,computeProgressiveTax,getNewRegimeSlabs,getOldRegimeSlabs} from '../src/tax-slabs.js';
-import {getTaxRules} from '../src/rules/ty-2026-27.js';
+import {getTaxRules} from '../src/rules/index.js';
 import {computeHraExemption} from '../src/hra.js';
 const calc = input => runTaxComparison({age:30,residentialStatus:'resident',...input});
 const income = (other,extra={}) => ({otherSources:{enabled:true,other},...extra});

@@ -1,7 +1,7 @@
-import { TY2026 } from './rules/ty-2026-27.js';
+import { getTaxRules } from './rules/index.js';
 // Income-tax Act 2025, s.58: individual taxpayers; eligibility must be attested.
-export function computePresumptiveProfit(p, isResident) {
-  const rules=TY2026.presumptive;
+export function computePresumptiveProfit(p, isResident,taxRules=getTaxRules()) {
+  const rules=taxRules.presumptive;
   const amount = (name) => {
     const v = p[name];
     if (typeof v !== 'number' || !Number.isFinite(v) || v < 0 || v > Number.MAX_SAFE_INTEGER) throw new RangeError('Enter valid ' + name);
