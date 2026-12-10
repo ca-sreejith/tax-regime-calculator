@@ -8,6 +8,12 @@ export function computePropertyDetails(properties) {
  let selfCount=0, highInterest=0, lowInterest=0, letOutNet=0;
  const rows=properties.map(p=>{
   if(!p||typeof p!=='object'||p.verified!==true)throw new RangeError('Verify property classification and interest eligibility');
+  if(p.type==='recovery'){
+   const recovered=money(p.recoveredRent??0,'arrears or recovered unrealised rent attributable to taxpayer');
+   const net=recovered*.7;
+   letOutNet+=net;
+   return {type:p.type,recovered,oldIncome:net,newIncome:net};
+  }
   const current=money(p.interest??0,'current interest'),prior=money(p.priorInterest??0,'eligible pre-construction interest');
   const instalment=money(p.priorInstalment??0,'pre-construction instalment number');
   if(!Number.isInteger(instalment)||instalment>5||(!instalment&&prior>0))throw new RangeError('Pre-construction interest requires instalment 1 to 5');
@@ -47,6 +53,7 @@ export function computePropertyDetails(properties) {
 export function computeDirectCapitalGains(transactions) {
  if(!Array.isArray(transactions)||transactions.length===0)throw new RangeError('Add at least one sale transaction');
  const buckets={otherStcg:0,stcg196:0,ltcg198:0,ltcg197Other:0};
+ let bondExemption=0;
  const rows=transactions.map(t=>{
   if(!t||t.verified!==true)throw new RangeError('Verify classification, costs and consideration under the applicable provisions');
   const bought=date(t.acquired),sold=date(t.sold);
@@ -61,8 +68,34 @@ export function computeDirectCapitalGains(transactions) {
   const consideration=money(t.consideration,'statutory sale consideration'),cost=money(t.cost,'eligible acquisition cost'),improvement=money(t.improvement??0,'eligible improvement cost'),expense=money(t.transferExpense??0,'eligible transfer expenses excluding STT');
   const gain=consideration-cost-improvement-expense;
   const key=kind==='sttEquity'?(long?'ltcg198':'stcg196'):(long?'ltcg197Other':'otherStcg');
-  buckets[key]+=gain;
-  return {kind,long,gain,key};
+  const house82=money(t.house82??0,'verified eligible section 82 investment or deposit');
+  const bonds85=money(t.bonds85??0,'verified eligible section 85 investment');
+  const house86=money(t.house86??0,'verified eligible section 86 investment or deposit');
+  const previous85=money(t.previous85??0,'other section 85 investment counted against limit');
+  const exemptions=[house82,bonds85,house86].filter(v=>v>0);
+  if(exemptions.length>1)throw new RangeError('Combined exemptions on one transfer require separate verification');
+  let exemption=0;
+  if(exemptions.length){
+   if(t.exemptionVerified!==true||!long||gain<=0)throw new RangeError('Verify exemption eligibility, dates and positive long-term gain');
+   if(house82){if(kind!=='landBuilding'||t.residentialHouse!==true)throw new RangeError('Section 82 requires qualifying residential house');exemption=Math.min(gain,house82,100000000);}
+   if(bonds85){
+    if(kind!=='landBuilding')throw new RangeError('Section 85 requires land or building');
+    const investment=date(t.bondDate);
+    const deadline=new Date(sold);const d=deadline.getUTCDate();deadline.setUTCDate(1);deadline.setUTCMonth(deadline.getUTCMonth()+6);deadline.setUTCDate(Math.min(d,new Date(Date.UTC(deadline.getUTCFullYear(),deadline.getUTCMonth()+1,0)).getUTCDate()));
+    if(investment<sold||investment>deadline)throw new RangeError('Section 85 investment outside six-month window');
+    if(previous85+bonds85+bondExemption>5000000)throw new RangeError('Section 85 aggregate investment ceiling exceeded');
+    bondExemption+=bonds85;exemption=Math.min(gain,bonds85);
+   }
+   if(house86){
+    if(t.residentialHouse===true)throw new RangeError('Section 86 excludes residential house transfers');
+    const net=consideration-expense;
+    if(net<=0)throw new RangeError('Invalid net consideration for Section 86');
+    exemption=gain*Math.min(1,Math.min(house86,100000000)/net);
+   }
+  }
+  const taxableGain=gain-exemption;
+  buckets[key]+=taxableGain;
+  return {kind,long,gain,exemption,taxableGain,key};
  });
  return {buckets,rows};
 }
@@ -80,6 +113,32 @@ export function computeRegularBusiness(input) {
  const limit=kind==='profession'?5000000:enhanced?100000000:10000000;
  if(turnover>limit)throw new RangeError('Tax audit turnover/receipts threshold exceeded; outside Version 1.0 scope');
  const profit=turnover+money(input.otherIncome??0,'other business income')-money(input.expenses??0,'book expenses');
- const result=regime=>profit+money(input['addBack'+regime]??0,'verified tax add-backs')-money(input['deduct'+regime]??0,'verified tax deductions');
- return {old:result('Old'),new:result('New'),auditThreshold:limit,bookProfit:profit};
+ const bookDep=money(input.bookDepreciation??0,'book depreciation already included in expenses');
+ const personal=money(input.personalExpense??0,'personal expenditure included in expenses');
+ const tax=money(input.incomeTaxExpense??0,'income tax included in expenses');
+ if(bookDep+personal+tax>input.expenses)throw new RangeError('Identified add-backs exceed book expenses');
+ const depreciationOld=computeSimpleDepreciation(input.depreciationBlocksOld??[]);
+ const depreciationNew=computeSimpleDepreciation(input.depreciationBlocksNew??input.depreciationBlocksOld??[]);
+ if((depreciationOld>0||depreciationNew>0||bookDep>0)&&input.depreciationVerified!==true)throw new RangeError('Verify block classification, opening WDV and no disposals or special adjustments');
+ const result=(regime,dep)=>profit+bookDep+personal+tax+money(input['addBack'+regime]??0,'other verified tax add-backs')-dep-money(input['deduct'+regime]??0,'other verified tax deductions');
+ return {old:result('Old',depreciationOld),new:result('New',depreciationNew),auditThreshold:limit,bookProfit:profit,depreciationOld,depreciationNew};
+}
+
+export function computeSimpleDepreciation(blocks) {
+ if(!Array.isArray(blocks))throw new TypeError('Depreciation blocks must be an array');
+ return blocks.reduce((sum,b)=>{
+  if(!b||b.verified!==true)throw new RangeError('Verify statutory depreciation rate and eligible WDV');
+  const rate=money(b.rate,'verified prescribed block rate');
+  if(rate>40)throw new RangeError('Special depreciation rate outside supported scope');
+  const opening=money(b.opening??0,'opening WDV'),full=money(b.full??0,'eligible additions used at least 180 days'),half=money(b.half??0,'eligible additions used less than 180 days');
+  if(b.disposals||b.additionalDepreciation)throw new RangeError('Disposals or additional depreciation require separate computation');
+  return sum+(opening+full+half*.5)*rate/100;
+ },0);
+}
+export function computeOtherSourceDetails(os){
+ const gifts=money(os.nonExemptMoneyGifts??0,'aggregate non-exempt money gifts');
+ const recovered=money(os.enhancedCompInterest??0,'eligible enhanced compensation interest');
+ const propertyGifts=money(os.verifiedPropertyGiftIncome??0,'verified taxable property gift amount');
+ if((gifts||recovered||propertyGifts)&&os.otherDetailsVerified!==true)throw new RangeError('Verify gift exclusions, property valuation and compensation-interest classification');
+ return {taxableMoneyGifts:gifts>50000?gifts:0,taxablePropertyGifts:propertyGifts,taxableCompInterest:recovered*.5};
 }
