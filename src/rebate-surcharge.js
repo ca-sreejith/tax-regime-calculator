@@ -1,4 +1,4 @@
-import { TY2026 } from './rules/ty-2026-27.js';
+import { getTaxRules } from './rules/index.js';
 // Section 156 Rebate & Marginal Relief + Bucket-by-Bucket Surcharge & Marginal Relief
 // (Income-tax Act, 2025 — Tax Year 2026–27)
 
@@ -10,16 +10,16 @@ export function computeRebateSec156({
   normalTax,
   specialCgTax,
   tax198
-}) {
+},taxRules=getTaxRules()) {
   if (!isResident) {
     return { rebate: 0, marginalRelief156: 0, taxAfterRebate: normalTax + specialCgTax };
   }
 
   if (regime === 'old') {
-    if (totalIncome <= TY2026.old.rebateIncome) {
+    if (totalIncome <= taxRules.old.rebateIncome) {
       // Sec 198(7): Rebate u/s 156 is not available against Sec 198 LTCG tax
       const eligibleTax = Math.max(0, normalTax + (specialCgTax - tax198));
-      const rebate = Math.min(TY2026.old.rebateMax, eligibleTax);
+      const rebate = Math.min(taxRules.old.rebateMax, eligibleTax);
       return {
         rebate,
         marginalRelief156: 0,
@@ -30,8 +30,8 @@ export function computeRebateSec156({
   }
 
   // New Regime (Section 202): Rebate u/s 156 up to ₹60,000 on normal tax (excluding special CG tax)
-  if (totalIncome <= TY2026.new.rebateIncome) {
-    const rebate = Math.min(TY2026.new.rebateMax, normalTax);
+  if (totalIncome <= taxRules.new.rebateIncome) {
+    const rebate = Math.min(taxRules.new.rebateMax, normalTax);
     return {
       rebate,
       marginalRelief156: 0,
@@ -40,7 +40,7 @@ export function computeRebateSec156({
   }
 
   // Section 156 Marginal Relief above ₹12,00,000 (on normal income tax portion)
-  const excessIncome = totalIncome - TY2026.new.rebateIncome;
+  const excessIncome = totalIncome - taxRules.new.rebateIncome;
   const totalTax = normalTax + specialCgTax;
   const marginalRelief156 = Math.min(normalTax, Math.max(0, totalTax - excessIncome));
   if (marginalRelief156 > 0) {
@@ -55,8 +55,8 @@ export function computeRebateSec156({
 }
 
 // Helper: computes raw surcharge before marginal relief for a given total income and tax split
-export function rawSurchargeAmount(totalIncome, normalTaxNet, cappedTaxNet, isNewRegime, uncappedIncome = totalIncome) {
-  const {thresholds:t,rates:r,newMax,cappedMax}=TY2026.surcharge;
+export function rawSurchargeAmount(totalIncome, normalTaxNet, cappedTaxNet, isNewRegime, uncappedIncome = totalIncome,taxRules=getTaxRules()) {
+  const {thresholds:t,rates:r,newMax,cappedMax}=taxRules.surcharge;
   if (totalIncome <= t[0]) return { rate: 0, amount: 0 };
 
   let topRate = r[0];
@@ -82,8 +82,8 @@ export function computeSurchargeWithMarginalRelief({
   isNewRegime,
   uncappedIncome = totalIncome,
   computeTaxAtThresholdFn
-}) {
-  const t=TY2026.surcharge.thresholds;
+},taxRules=getTaxRules()) {
+  const t=taxRules.surcharge.thresholds;
   const totalBaseTax = normalTaxNet + cappedTaxNet;
   if (totalIncome <= t[0] || totalBaseTax <= 0) {
     return { surchargeRate: 0, rawSurcharge: 0, marginalRelief: 0, netSurcharge: 0 };
@@ -94,7 +94,8 @@ export function computeSurchargeWithMarginalRelief({
     normalTaxNet,
     cappedTaxNet,
     isNewRegime,
-    uncappedIncome
+    uncappedIncome,
+    taxRules
   );
 
   // Identify the applicable surcharge threshold just below totalIncome
