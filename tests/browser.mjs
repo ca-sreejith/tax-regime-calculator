@@ -132,6 +132,14 @@ try{
  await change({pgbpEnabled:false,osEnabled:true,otherOs:50000,bf_old_business:100000,bf_old_eligible:true});
  assert.equal(await page.locator('#computationError').textContent(),'');
  assert.match(await page.locator('#carryForwardNote').textContent(),/business ₹1,00,000/);
+ await change({salEnabled:true,salGross:1500000,hraReceived:0,hraRent:0,osEnabled:false,bf_old_business:0,hpEnabled:true,hpType:'multiple',selfOccupiedCount:2,selfEligibleInterest:200000,netAnnualRent:600000,hpInterest:100000,multipleVerified:true});
+ assert.equal(await page.locator('#oldTaxValue').textContent(),'₹2,94,840');
+ assert.equal(await page.locator('#newTaxValue').textContent(),'₹1,54,960');
+ await change({multipleVerified:false});await fail();
+ await change({multipleVerified:true});assert.equal(await page.locator('#printReport').isDisabled(),false);
+ await change({hpEnabled:false,salEnabled:false,osEnabled:true,otherOs:0,vdaTaxableGain:6000000,specialIncomeVerified:true});
+ assert.equal(await page.locator('#oldTaxValue').textContent(),'₹20,59,200');
+ assert.equal(await page.locator('#newTaxValue').textContent(),'₹20,59,200');
  assert.deepEqual(errors,[]);
  console.log('Browser computation wiring and fail-closed smoke checks passed');
 }finally{if(browser)await browser.close();await new Promise(r=>server.close(r));}

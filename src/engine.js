@@ -74,7 +74,7 @@ function computeSingleRegime({
     specialCgTotal = totalIncome;
   }
   const taxableNormalIncome = Math.max(0, totalIncome - specialCgTotal - specialIncome30);
-  if (specialIncome30>0 && totalIncome>t[0]) throw new RangeError('Section 194 income above the surcharge threshold requires manual verification.');
+  if (specialIncome30>0 && totalIncome>t[0] && (taxableNormalIncome>0 || specialCgTotal>0)) throw new RangeError('Mixed Section 194 income above the surcharge threshold requires manual verification.');
   const specialTax30=specialIncome30*TY2026.specialIncomeRate;
   if (isResident && taxableNormalIncome+specialIncome30 < basicExemptionLimit && cgKeys.filter(k => cgInputs[k] > 0).length > 1) {
     throw new RangeError('Multiple special-rate gains with unused basic exemption require verified allocation.');
@@ -115,9 +115,10 @@ function computeSingleRegime({
   // surcharge/marginal relief is deliberately unsupported pending official validation.
   const pureSpecial = specialCgTotal > 0 && taxableNormalIncome === 0;
   const pureDividend = dividendIncome > 0 && taxableNormalIncome <= dividendIncome && specialCgTotal === 0 && grossNormalIncome === dividendIncome;
-  const pureOrdinary = specialCgTotal === 0 && dividendIncome === 0;
+  const pureSection194 = specialIncome30 > 0 && taxableNormalIncome === 0 && specialCgTotal === 0;
+  const pureOrdinary = specialCgTotal === 0 && dividendIncome === 0 && specialIncome30 === 0;
   const uncappedIncome = Math.max(0, totalIncome - specialCgTotal - dividendIncome);
-  const homogeneous = pureOrdinary || pureDividend || (pureSpecial && cgKeys.filter(k => cgInputs[k] > 0).length === 1 && !cgInputs.ltcg197PropUnindexed);
+  const homogeneous = pureSection194 || pureOrdinary || pureDividend || (pureSpecial && cgKeys.filter(k => cgInputs[k] > 0).length === 1 && !cgInputs.ltcg197PropUnindexed);
   // For mixed CG without dividend or grandfathering, allow cases where relief
   // provably cannot apply: even a zero threshold tax cannot reduce liability.
   // Near a threshold, keep the explicit manual-verification guard.
@@ -132,13 +133,13 @@ function computeSingleRegime({
     if (!noReliefPossible) throw new RangeError('Mixed-income surcharge near a threshold, dividends or indexed property require manual verification.');
   }
   const evaluateAtThreshold = (thresholdIncome) => {
-    const tNormal = pureSpecial ? 0 : computeProgressiveTax(thresholdIncome, slabs).tax;
+    const tNormal = pureSection194 ? thresholdIncome * TY2026.specialIncomeRate : pureSpecial ? 0 : computeProgressiveTax(thresholdIncome, slabs).tax;
     const thresholdCg = Object.fromEntries(cgKeys.map(k => [k, pureSpecial && cgInputs[k] > 0 ? thresholdIncome : 0]));
     const tCg = pureSpecial ? computeCapitalGainsTax({
       isResident, basicExemptionLimit, normalTaxableIncome: 0, ...thresholdCg
     }).totalSpecialCgTax : 0;
-    const ordinary = pureOrdinary ? tNormal : 0;
-    const capped = pureOrdinary ? 0 : tNormal + tCg;
+    const ordinary = pureOrdinary || pureSection194 ? tNormal : 0;
+    const capped = pureOrdinary || pureSection194 ? 0 : tNormal + tCg;
     const rate = thresholdIncome > t[3] && !isNew ? r[3] :
       thresholdIncome > t[2] ? r[2] :
       thresholdIncome > t[1] ? r[1] :
@@ -227,13 +228,32 @@ export function runTaxComparison(input) {
     const dob = new Date(input.dob + 'T00:00:00Z');
     if (!Number.isFinite(dob.getTime()) || dob.toISOString().slice(0,10) !== input.dob || dob > new Date()) throw new RangeError('Invalid date of birth.');
   }
+  // Reject malformed API inputs rather than silently coercing booleans, arrays or objects into money.
+  const flags = new Set(['enabled','eligible','claimLower','specialIncomeVerified','agniveerVerified','spouseSenior','parentsSenior','selfUninsuredVerified','parentsUninsuredVerified','sec146Verified','multipleVerified']);
+  const enums = {employerType:['govt','private'],type:['self','letout','multiple'],mode:['normal','44ad','44ada','44ae']};
   for (const key of ['salary','houseProperty','pgbp','capitalGains','otherSources','deductions']) {
-    const group = input[key] || {};
+    const group = input[key] ?? {};
+    if (typeof group !== 'object' || Array.isArray(group)) throw new TypeError(key + ': expected an input object.');
+    if ('enabled' in group && typeof group.enabled !== 'boolean') throw new TypeError(key + ': enabled must be boolean.');
     if (key !== 'deductions' && !group.enabled) continue;
     for (const [field,value] of Object.entries(group)) {
-      if (typeof value === 'string' && !['employerType','type','mode'].includes(field)) throw new TypeError(field + ': expected numeric or boolean input.');
+      if (flags.has(field)) {
+        if (typeof value !== 'boolean') throw new TypeError(field + ': expected boolean.');
+        continue;
+      }
+      if (Object.hasOwn(enums,field)) {
+        if (!enums[field].includes(value)) throw new RangeError(field + ': invalid selection.');
+        continue;
+      }
+      if (key === 'salary' && field === 'hraPeriods') {
+        if (!Array.isArray(value)) throw new TypeError('hraPeriods: expected an array.');
+        continue;
+      }
+      if (key === 'capitalGains' && field === 'ltcg197PropIndexed' && value === null) continue;
+      if (value === undefined) continue;
+      if (typeof value !== 'number') throw new TypeError(field + ': expected numeric input.');
       const signed = (key === 'pgbp' && ['netProfit','netProfitNew'].includes(field)) || (key === 'capitalGains' && ['otherStcg','stcg196','ltcg198','ltcg197Other'].includes(field));
-      if (typeof value === 'number' && (!Number.isFinite(value) || (!signed && value < 0) || Math.abs(value) > Number.MAX_SAFE_INTEGER)) {
+      if (!Number.isFinite(value) || (!signed && value < 0) || Math.abs(value) > Number.MAX_SAFE_INTEGER) {
         throw new RangeError(field + ': negative, non-finite or oversized amounts are unsupported. Loss cases require separate verification.');
       }
     }

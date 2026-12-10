@@ -586,6 +586,7 @@
             <select id="hpType">
               <option value="self">Self-Occupied Property</option>
               <option value="letout">Let-Out / Deemed Let-Out Property</option>
+              <option value="multiple">Multiple Properties (verified aggregates)</option>
             </select>
           </div>
           <div id="hpCapWrap">
@@ -600,8 +601,16 @@
             <input type="number" id="netAnnualRent" value="0" min="0" />
           </div>
           <div>
-            <label for="hpInterest">Interest on Borrowed Capital u/s 22 (₹)</label>
+            <label for="hpInterest" id="hpInterestLabel">Interest on Borrowed Capital u/s 22 (₹)</label>
             <input type="number" id="hpInterest" value="0" min="0" />
+          </div>
+          <div id="hpMultipleFields" class="hidden" style="grid-column:1/-1">
+            <div class="grid-2">
+              <div><label for="selfOccupiedCount">Number of eligible nil-annual-value houses</label><select id="selfOccupiedCount"><option value="0">0</option><option value="1">1</option><option value="2">2</option></select></div>
+              <div><label for="selfEligibleInterest">Verified aggregate eligible self-occupied interest (old regime, ₹)</label><input type="number" id="selfEligibleInterest" value="0" min="0" max="200000" /></div>
+            </div>
+            <small>Enter combined statutory net annual value and eligible interest of all let-out/deemed-let-out houses above. Include your ownership share only. For nil-value houses, independently apply the ₹30,000/₹2,00,000 limits and overall ₹2,00,000 ceiling; do not include their interest in let-out interest.</small>
+            <label class="toggle-label"><input type="checkbox" id="multipleVerified" /> I verified property classifications, net annual values and eligible interest limits.</label>
           </div>
         </div>
       </div>
@@ -1051,7 +1060,10 @@
       document.getElementById('salModeTag').textContent = isGovt ? 'Central / State Govt' : 'Private / Other';
 
       // House Property toggle
-      const isSelf = document.getElementById('hpType').value === 'self';
+      const hpType = document.getElementById('hpType').value;
+      const isSelf = hpType === 'self';
+      document.getElementById('hpMultipleFields').classList.toggle('hidden',hpType!=='multiple');
+      document.getElementById('hpInterestLabel').textContent = hpType==='multiple' ? 'Aggregate eligible let-out interest (₹)' : 'Interest on Borrowed Capital u/s 22 (₹)';
       document.getElementById('hpCapWrap').classList.toggle('hidden', !isSelf);
       document.getElementById('hpRentWrap').classList.toggle('hidden', isSelf);
 
@@ -1092,7 +1104,8 @@
           type: document.getElementById('hpType').value,
           selfOccupiedCap: num('selfOccupiedCap'),
           netAnnualRent: num('netAnnualRent'),
-          interest: num('hpInterest')
+          interest: num('hpInterest'),
+          ...(document.getElementById('hpType').value === 'multiple' ? {selfOccupiedCount:num('selfOccupiedCount'),selfEligibleInterest:num('selfEligibleInterest'),multipleVerified:chk('multipleVerified')} : {})
         },
         pgbp: {
           enabled: chk('pgbpEnabled'),
