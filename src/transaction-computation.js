@@ -15,6 +15,7 @@ export function computePropertyDetails(properties) {
   const share=money(p.share??100,'ownership percentage')/100;
   if(share<=0||share>1)throw new RangeError('Ownership share must exceed zero and not exceed 100%');
   if(p.type==='self'){
+   if((p.actualRent??0)>0||(p.unrealisedRent??0)>0||p.vacancy===true)throw new RangeError('Self-occupied nil-value property cannot have actual rent or vacancy relief');
    selfCount++;
    const ceiling=p.ceiling;
    if(![30000,200000].includes(ceiling))throw new RangeError('Confirm applicable self-occupied interest ceiling');
