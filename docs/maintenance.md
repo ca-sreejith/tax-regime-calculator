@@ -2,6 +2,8 @@
 
 ## Tax-year updates
 
+Follow the [tax-year architecture and section reference audit](rules-architecture.md). Register only explicitly reviewed rules; never confuse AY 2026–27 (1961 Act) with TY 2026–27 (2025 Act).
+
 1. Review the applicable Act, Finance Act, Rules, notifications, amendments and transitional provisions using primary sources.
 2. Create an explicit year-specific rules module; do not silently reuse last year's constants.
 3. Trace changes to the calculation modules, input guidance and expected-value fixtures.
