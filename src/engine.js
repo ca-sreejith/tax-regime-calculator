@@ -1,4 +1,4 @@
-import { computeDirectCapitalGains, computeRegularBusiness } from './transaction-computation.js';
+import { computeDirectCapitalGains, computeRegularBusiness, computeOtherSourceDetails } from './transaction-computation.js';
 import { TY2026, getTaxRules } from './rules/ty-2026-27.js';
 // Master Computation Engine (Income-tax Act, 2025 — Tax Year 2026–27)
 // Integrates rounding, slabs, house property loss set-off, Chapter VIII deductions,
@@ -242,7 +242,7 @@ export function runTaxComparison(input) {
     if (!Number.isFinite(dob.getTime()) || dob.toISOString().slice(0,10) !== input.dob || dob > new Date()) throw new RangeError('Invalid date of birth.');
   }
   // Reject malformed API inputs rather than silently coercing booleans, arrays or objects into money.
-  const flags = new Set(['enabled','eligible','claimLower','specialIncomeVerified','agniveerVerified','spouseSenior','parentsSenior','selfUninsuredVerified','parentsUninsuredVerified','sec146Verified','multipleVerified']);
+  const flags = new Set(['enabled','eligible','claimLower','specialIncomeVerified','agniveerVerified','spouseSenior','parentsSenior','selfUninsuredVerified','parentsUninsuredVerified','sec146Verified','multipleVerified','otherDetailsVerified']);
   const enums = {employerType:['govt','private'],type:['self','letout','multiple','detailed'],mode:['normal','44ad','44ada','44ae']};
   for (const key of ['salary','houseProperty','pgbp','capitalGains','otherSources','deductions']) {
     const group = input[key] ?? {};
@@ -322,7 +322,8 @@ export function runTaxComparison(input) {
   const savingsInterest = os.enabled ? Math.max(0, os.savingsInterest || 0) : 0;
   const fdInterest = os.enabled ? Math.max(0, os.fdInterest || 0) : 0;
   const dividendIncome = os.enabled ? Math.max(0, os.dividend || 0) : 0;
-  const otherOs = os.enabled ? Math.max(0, os.other || 0) : 0;
+  const otherDetails = os.enabled ? computeOtherSourceDetails(os) : {taxableMoneyGifts:0,taxablePropertyGifts:0,taxableCompInterest:0};
+  const otherOs = os.enabled ? Math.max(0, os.other || 0) + otherDetails.taxableMoneyGifts + otherDetails.taxablePropertyGifts + otherDetails.taxableCompInterest : 0;
   const familyPension = os.enabled ? Math.max(0, os.familyPension || 0) : 0;
   const familyPensionDedOld = Math.min(familyPension / 3, rules.familyPension.old);
   const familyPensionDedNew = Math.min(familyPension / 3, rules.familyPension.new);
@@ -428,7 +429,7 @@ export function runTaxComparison(input) {
     businessLosses: {oldCarryForward:businessOld.carryForward,newCarryForward:businessNew.carryForward,oldSetOff:businessOld.setOff,newSetOff:businessNew.setOff},
     businessBreakdown: { old: netPgbp, new: netPgbpNew },
     salaryBreakdown: { grossSalary, exemptionOld, hraExemption, otherExemptionOld, stdDedOld, stdDedNew, entAllowanceOld, profTaxOld, netSalaryOld, netSalaryNew },
-    otherSourcesBreakdown: { familyPension, familyPensionDedOld, familyPensionDedNew },
+    otherSourcesBreakdown: { ...otherDetails, familyPension, familyPensionDedOld, familyPensionDedNew },
     hpResult,
     deductions,
     old: oldResult,
