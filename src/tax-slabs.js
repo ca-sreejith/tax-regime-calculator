@@ -1,5 +1,5 @@
-import { TY2026 } from './rules/ty-2026-27.js';
-export function getStatutoryAge(dobString, taxYearEndStr = TY2026.end) {
+import { getTaxRules } from './rules/index.js';
+export function getStatutoryAge(dobString, taxYearEndStr = getTaxRules().end) {
   if (!dobString) return 30;
   const [y, m, d] = dobString.split('-').map(Number);
   const tyEnd = new Date(taxYearEndStr + 'T00:00:00');
@@ -15,12 +15,12 @@ export function getStatutoryAge(dobString, taxYearEndStr = TY2026.end) {
   return Math.max(0, age);
 }
 
-export function getOldRegimeSlabs(age,isResident) {
-  const rows = isResident && age >= 80 ? TY2026.old.superSeniorSlabs : isResident && age >= 60 ? TY2026.old.seniorSlabs : TY2026.old.slabs;
+export function getOldRegimeSlabs(age,isResident,taxRules=getTaxRules()) {
+  const rows = isResident && age >= 80 ? taxRules.old.superSeniorSlabs : isResident && age >= 60 ? taxRules.old.seniorSlabs : taxRules.old.slabs;
   return rows.map(([limit,rate])=>({limit,rate}));
 }
-export function getNewRegimeSlabs() {
-  return TY2026.new.slabs.map(([limit,rate])=>({limit,rate}));
+export function getNewRegimeSlabs(taxRules=getTaxRules()) {
+  return taxRules.new.slabs.map(([limit,rate])=>({limit,rate}));
 }
 
 export function computeProgressiveTax(taxableNormalIncome, slabs) {
