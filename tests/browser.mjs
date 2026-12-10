@@ -128,6 +128,7 @@ try{
  assert.equal(await output(),'');
  await change({hraEligible:true,filingCategory:'transferPricing'});
  assert.match(await page.locator('#dueDateText').textContent(),/30 November 2027/);
+ await fail(); await change({filingCategory:'auto'});
  await change({unsupportedScenario:true});await fail();assert.equal(await output(),'');
  await change({unsupportedScenario:false,salEnabled:false,pgbpEnabled:true,pgbpMode:'44ad',cashTurnover:10000000,digitalTurnover:10000000,adCashReceipts:0,presumptiveEligible:true,actualProfit:1200000});
  assert.match(await output(),/12,00,000/);
@@ -143,6 +144,20 @@ try{
  await change({hpEnabled:false,salEnabled:false,osEnabled:true,otherOs:0,vdaTaxableGain:6000000,specialIncomeVerified:true});
  assert.equal(await page.locator('#oldTaxValue').textContent(),'₹20,59,200');
  assert.equal(await page.locator('#newTaxValue').textContent(),'₹20,59,200');
+ await change({osEnabled:false,salEnabled:true,salGross:1500000,hpEnabled:true,hpDetailed:true});
+ const fillDetails=async(host,values)=>page.evaluate(({host,values})=>{for(const [key,value] of Object.entries(values)){const e=document.querySelector('#'+host+' [data-detail-key="'+key+'"]');if(typeof value==='boolean')e.checked=value;else e.value=String(value);e.dispatchEvent(new Event('input',{bubbles:true}));}},{host,values});
+ await fillDetails('hpDetails',{expectedRent:600000,actualRent:500000,municipalTaxes:20000,interest:100000,priorInterest:100000,priorInstalment:2,vacancy:true,verified:true});
+ assert.equal(await page.locator('#computationError').textContent(),'');
+ assert.match(await output(),/2,16,000/);
+ await change({hpEnabled:false,cgEnabled:true,cgDetailed:true});
+ await fillDetails('cgDetails',{kind:'sttEquity',acquired:'2025-04-01',sold:'2026-04-02',consideration:600000,cost:400000,transferExpense:5000,verified:true});
+ assert.equal(await page.locator('#computationError').textContent(),'');
+ assert.match(await output(),/1,95,000/);
+ await change({cgEnabled:false,pgbpEnabled:true,pgbpMode:'normal',businessDetailed:true});
+ await fillDetails('businessDetails',{turnover:4000000,allReceipts:4000000,allPayments:3000000,cashReceipts:100000,cashPayments:100000,expenses:3000000,addBackOld:100000,deductOld:50000,addBackNew:100000,nonAuditVerified:true,verified:true});
+ assert.equal(await page.locator('#computationError').textContent(),'');
+ assert.match(await output(),/10,50,000/);
+ await change({filingCategory:'audit'});await fail();
  assert.deepEqual(errors,[]);
  console.log('Browser computation wiring and fail-closed smoke checks passed');
 }finally{if(browser)await browser.close();await new Promise(r=>server.close(r));}
