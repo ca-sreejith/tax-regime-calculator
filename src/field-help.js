@@ -70,7 +70,7 @@ const checkboxHints = {
   "spouseSenior": "Select only if your spouse meets the applicable resident senior-citizen conditions. Used for the health deduction group.",
   "parentsSenior": "Select if the parent health deduction qualifies for the senior-citizen limit; verify eligibility.",
   "salEnabled": "Salary from employment and own pension. Select only if applicable.",
-  "hpEnabled": "Income or eligible loss from house property. Single-property computation only.",
+  "hpEnabled": "Income or eligible loss from house property. Single property or multiple properties using independently verified aggregate annual values and eligible interest.",
   "pgbpEnabled": "Ordinary business or professional income, including eligible presumptive computation.",
   "cgEnabled": "Taxable gains or eligible capital losses on transfers of assets.",
   "osEnabled": "Interest, dividends, family pension and other taxable income.",
