@@ -1,3 +1,4 @@
+import { computeDirectCapitalGains, computeRegularBusiness } from './transaction-computation.js';
 import { TY2026, getTaxRules } from './rules/ty-2026-27.js';
 // Master Computation Engine (Income-tax Act, 2025 — Tax Year 2026–27)
 // Integrates rounding, slabs, house property loss set-off, Chapter VIII deductions,
@@ -219,6 +220,18 @@ function solveExactBreakevenDeduction(baseOldParams, targetNewTax, maxAdditional
 export function runTaxComparison(input) {
   if (!input || typeof input !== 'object') throw new TypeError('Missing taxpayer inputs.');
   const rules = getTaxRules(input.taxYear);
+  if(input.auditRequired===true || input.transferPricing===true || input.treatyRelief===true) throw new RangeError('Audit, transfer pricing and DTAA cases are outside Version 1.0 scope.');
+  let transactionDetails = null, businessDetails = null;
+  if(input.capitalGains?.enabled && input.capitalGains.transactions !== undefined) {
+    if(input.residentialStatus==='non-resident') throw new RangeError('Direct transaction mode is limited to domestic resident cases.');
+    transactionDetails=computeDirectCapitalGains(input.capitalGains.transactions);
+    input={...input,capitalGains:{enabled:true,...transactionDetails.buckets}};
+  }
+  if(input.pgbp?.enabled && input.pgbp.details !== undefined) {
+    if(input.pgbp.mode && input.pgbp.mode!=='normal') throw new RangeError('Regular business details cannot be combined with presumptive taxation.');
+    businessDetails=computeRegularBusiness(input.pgbp.details);
+    input={...input,pgbp:{enabled:true,mode:'normal',netProfit:businessDetails.old,netProfitNew:businessDetails.new}};
+  }
   if (input.unsupportedScenario === true) throw new RangeError('This income/deduction scenario is outside verified calculator coverage.');
   if (!['resident','non-resident','rnor'].includes(input.residentialStatus ?? 'resident')) throw new RangeError('Unknown residential status.');
   const isResident = input.residentialStatus !== 'non-resident';
@@ -230,7 +243,7 @@ export function runTaxComparison(input) {
   }
   // Reject malformed API inputs rather than silently coercing booleans, arrays or objects into money.
   const flags = new Set(['enabled','eligible','claimLower','specialIncomeVerified','agniveerVerified','spouseSenior','parentsSenior','selfUninsuredVerified','parentsUninsuredVerified','sec146Verified','multipleVerified']);
-  const enums = {employerType:['govt','private'],type:['self','letout','multiple'],mode:['normal','44ad','44ada','44ae']};
+  const enums = {employerType:['govt','private'],type:['self','letout','multiple','detailed'],mode:['normal','44ad','44ada','44ae']};
   for (const key of ['salary','houseProperty','pgbp','capitalGains','otherSources','deductions']) {
     const group = input[key] ?? {};
     if (typeof group !== 'object' || Array.isArray(group)) throw new TypeError(key + ': expected an input object.');
@@ -243,6 +256,10 @@ export function runTaxComparison(input) {
       }
       if (Object.hasOwn(enums,field)) {
         if (!enums[field].includes(value)) throw new RangeError(field + ': invalid selection.');
+        continue;
+      }
+      if (key === 'houseProperty' && field === 'properties' && group.type === 'detailed') {
+        if (!Array.isArray(value)) throw new TypeError('properties: expected an array.');
         continue;
       }
       if (key === 'salary' && field === 'hraPeriods') {
@@ -407,6 +424,7 @@ export function runTaxComparison(input) {
     meta: { isResident, age, taxYear: rules.id },
     broughtForward:{old:{remaining:bfOld.remaining,used:bfOld.used},new:{remaining:bfNew.remaining,used:bfNew.used}},
     capitalLosses,
+    transactionDetails, businessDetails,
     businessLosses: {oldCarryForward:businessOld.carryForward,newCarryForward:businessNew.carryForward,oldSetOff:businessOld.setOff,newSetOff:businessNew.setOff},
     businessBreakdown: { old: netPgbp, new: netPgbpNew },
     salaryBreakdown: { grossSalary, exemptionOld, hraExemption, otherExemptionOld, stdDedOld, stdDedNew, entAllowanceOld, profTaxOld, netSalaryOld, netSalaryNew },
