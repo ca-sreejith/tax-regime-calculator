@@ -1,3 +1,4 @@
+import { computePropertyDetails } from './transaction-computation.js';
 import { TY2026 } from './rules/ty-2026-27.js';
 // Sections 22, 109 & 110 of the Income-tax Act, 2025:
 // House Property computation, inter-head loss set-off (₹2L cap), and 8-year carry forward.
@@ -14,6 +15,13 @@ export function computeHouseProperty(hpInput, availableOldIncome = 0) {
 
   const { type, netAnnualRent = 0, interest = 0, selfOccupiedCap = TY2026.house.selfLimits[1] } = hpInput;
 
+  if (type === 'detailed') {
+    const details=computePropertyDetails(hpInput.properties);
+    const oldLoss=Math.max(0,-details.oldNet);
+    const absorbed=Math.min(oldLoss,TY2026.house.interHeadLimit,Math.max(0,availableOldIncome));
+    return {details,oldHpIncome:details.oldNet>=0?details.oldNet:-absorbed,newHpIncome:Math.max(0,details.newNet),
+      oldHpLossSetOff:absorbed,oldHpLossCarryForward:oldLoss-absorbed,newHpLossCarryForward:0,newHpLossDisallowed:Math.max(0,-details.newNet)};
+  }
   if (type === 'multiple') {
     // Sections 21–22: up to two eligible nil-annual-value houses.
     // Inputs are aggregate, already verified amounts; deemed-let-out houses belong in NAV.
