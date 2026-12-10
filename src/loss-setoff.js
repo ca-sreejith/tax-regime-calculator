@@ -14,6 +14,28 @@ export function computeHouseProperty(hpInput, availableOldIncome = 0) {
 
   const { type, netAnnualRent = 0, interest = 0, selfOccupiedCap = TY2026.house.selfLimits[1] } = hpInput;
 
+  if (type === 'multiple') {
+    // Sections 21–22: up to two eligible nil-annual-value houses.
+    // Inputs are aggregate, already verified amounts; deemed-let-out houses belong in NAV.
+    const { selfOccupiedCount, selfEligibleInterest, multipleVerified } = hpInput;
+    if (multipleVerified !== true) throw new RangeError('Confirm property classification, annual values and aggregate eligible self-occupied interest.');
+    if (!Number.isInteger(selfOccupiedCount) || selfOccupiedCount < 0 || selfOccupiedCount > 2) throw new RangeError('Only up to two qualifying self-occupied houses may have nil annual value.');
+    for (const amount of [netAnnualRent, interest, selfEligibleInterest]) if (typeof amount !== 'number' || !Number.isFinite(amount) || amount < 0 || amount > Number.MAX_SAFE_INTEGER) throw new RangeError('Invalid aggregate house-property amount.');
+    if (selfEligibleInterest > TY2026.house.selfLimits[1] || (selfOccupiedCount === 0 && selfEligibleInterest > 0)) throw new RangeError('Invalid aggregate eligible self-occupied interest.');
+    const letOutNet = netAnnualRent * (1 - TY2026.house.standardDeduction) - interest;
+    const oldNet = letOutNet - selfEligibleInterest;
+    const oldLoss = Math.max(0,-oldNet);
+    const absorbed = Math.min(oldLoss, TY2026.house.interHeadLimit, Math.max(0,availableOldIncome));
+    return {
+      oldHpIncome: oldNet >= 0 ? oldNet : -absorbed,
+      newHpIncome: Math.max(0,letOutNet),
+      oldHpLossSetOff: absorbed,
+      oldHpLossCarryForward: oldLoss - absorbed,
+      newHpLossCarryForward: 0,
+      newHpLossDisallowed: Math.max(0,-letOutNet)
+    };
+  }
+
   if (type === 'self') {
     if (!TY2026.house.selfLimits.includes(selfOccupiedCap)) throw new RangeError('Invalid self-occupied interest ceiling.');
     const allowedInterest = Math.min(selfOccupiedCap, Math.max(0, interest));
