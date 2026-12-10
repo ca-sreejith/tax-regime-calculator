@@ -157,7 +157,14 @@ try{
  await fillDetails('businessDetails',{turnover:4000000,allReceipts:4000000,allPayments:3000000,cashReceipts:100000,cashPayments:100000,expenses:3000000,addBackOld:100000,deductOld:50000,addBackNew:100000,nonAuditVerified:true,verified:true});
  assert.equal(await page.locator('#computationError').textContent(),'');
  assert.match(await output(),/10,50,000/);
- await change({filingCategory:'audit'});await fail();
+ await fillDetails('businessDetails',{bookDepreciation:200000,personalExpense:50000,incomeTaxExpense:20000,depRate:15,depOpeningOld:1000000,depOpeningNew:0,depFull:200000,depHalf:400000,depreciationVerified:true,addBackOld:0,deductOld:0,addBackNew:0});
+ assert.equal(await page.locator('#computationError').textContent(),'');
+ assert.match(await output(),/10,60,000/);
+ await change({pgbpEnabled:false,salEnabled:false,osEnabled:true,vdaTaxableGain:0,nonExemptMoneyGifts:50001,enhancedCompInterest:200000,otherDetailsVerified:true});
+ assert.equal(await page.locator('#computationError').textContent(),'');
+ assert.match(await output(),/1,50,001/);
+ await change({otherDetailsVerified:false});await fail();
+ await change({otherDetailsVerified:true,filingCategory:'audit'});await fail();
  assert.deepEqual(errors,[]);
  console.log('Browser computation wiring and fail-closed smoke checks passed');
 }finally{if(browser)await browser.close();await new Promise(r=>server.close(r));}
