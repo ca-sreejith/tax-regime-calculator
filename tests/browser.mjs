@@ -130,7 +130,7 @@ try{
  assert.match(await page.locator('#dueDateText').textContent(),/30 November 2027/);
  await fail(); await change({filingCategory:'auto'});
  await change({unsupportedScenario:true});await fail();assert.equal(await output(),'');
- await change({unsupportedScenario:false,salEnabled:false,pgbpEnabled:true,pgbpMode:'44ad',cashTurnover:10000000,digitalTurnover:10000000,adCashReceipts:0,presumptiveEligible:true,actualProfit:1200000});
+ await change({unsupportedScenario:false,salEnabled:false,pgbpEnabled:true,businessNonAudit:true,pgbpMode:'44ad',cashTurnover:10000000,digitalTurnover:10000000,adCashReceipts:0,presumptiveEligible:true,actualProfit:1200000});
  assert.match(await output(),/12,00,000/);
  await change({presumptiveEligible:false});await fail();
  await change({pgbpEnabled:false,osEnabled:true,otherOs:50000,bf_old_business:100000,bf_old_eligible:true});
@@ -153,7 +153,7 @@ try{
  await fillDetails('cgDetails',{kind:'sttEquity',acquired:'2025-04-01',sold:'2026-04-02',consideration:600000,cost:400000,transferExpense:5000,verified:true});
  assert.equal(await page.locator('#computationError').textContent(),'');
  assert.match(await output(),/1,95,000/);
- await change({cgEnabled:false,pgbpEnabled:true,pgbpMode:'normal',businessDetailed:true});
+ await change({cgEnabled:false,pgbpEnabled:true,businessNonAudit:true,pgbpMode:'normal',businessDetailed:true});
  await fillDetails('businessDetails',{turnover:4000000,allReceipts:4000000,allPayments:3000000,cashReceipts:100000,cashPayments:100000,expenses:3000000,addBackOld:100000,deductOld:50000,addBackNew:100000,nonAuditVerified:true,verified:true});
  assert.equal(await page.locator('#computationError').textContent(),'');
  assert.match(await output(),/10,50,000/);
