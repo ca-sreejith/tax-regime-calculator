@@ -1,7 +1,8 @@
 // Browser forms for detailed calculation modes. The computation lives in the engine.
 const fields={
  property:[
- ['type','Classification','select',[['letout','Let-out'],['deemed','Deemed let-out'],['self','Eligible self-occupied']]],
+ ['type','Classification','select',[['letout','Let-out'],['deemed','Deemed let-out'],['self','Eligible self-occupied'],['recovery','Arrears / recovered unrealised rent (your share)']]],
+ ['recoveredRent','Arrears / recovered unrealised rent (your share, ₹)','number',0],
  ['share','Ownership share (%)','number',100],
  ['expectedRent','Statutory expected annual rent (whole property, ₹)','number',0],
  ['actualRent','Actual rent received/receivable (whole property, ₹)','number',0],
@@ -20,7 +21,13 @@ const fields={
  ['acquired','Acquisition date','date'],['sold','Transfer date','date'],
  ['consideration','Statutory sale consideration (₹)','number',0],['cost','Eligible cost of acquisition (₹)','number',0],
  ['improvement','Eligible improvement cost (₹)','number',0],['transferExpense','Allowable transfer expenses excluding STT (₹)','number',0],
- ['verified','Asset, dates, statutory consideration and eligible costs verified; no unsupported exemption or cost rule','checkbox']
+ ['residentialHouse','Original asset is qualifying residential house','checkbox'],
+ ['house82','Section 82 eligible residential house investment / CGAS (₹)','number',0],
+ ['bonds85','Section 85 qualifying bond investment (₹)','number',0],['bondDate','Qualifying bond investment date','date'],
+ ['previous85','Other bond investments counted toward aggregate ceiling (₹)','number',0],
+ ['house86','Section 86 eligible residential house investment / CGAS (₹)','number',0],
+ ['exemptionVerified','All exemption conditions, time limits, ownership, deposit and investment limits verified; no double claim','checkbox'],
+ ['verified','Asset, dates, statutory consideration and eligible costs verified; no unsupported cost or exemption rule','checkbox']
  ],
  business:[
  ['kind','Activity','select',[['business','Business'],['profession','Profession']]],
@@ -28,8 +35,17 @@ const fields={
  ['expenses','Total book expenses including book depreciation (₹)','number',0],
  ['allReceipts','Total receipts for audit cash test (₹)','number',0],['cashReceipts','Cash / non-account-payee receipts (₹)','number',0],
  ['allPayments','Total payments for audit cash test (₹)','number',0],['cashPayments','Cash / non-account-payee payments (₹)','number',0],
- ['addBackOld','Old regime verified tax add-backs (₹)','number',0],['deductOld','Old regime verified tax deductions (₹)','number',0],
- ['addBackNew','New regime verified tax add-backs (₹)','number',0],['deductNew','New regime verified tax deductions (₹)','number',0],
+ ['bookDepreciation','Book depreciation included in expenses (₹)','number',0],
+ ['personalExpense','Personal expenditure included in expenses (₹)','number',0],
+ ['incomeTaxExpense','Income tax included in expenses (₹)','number',0],
+ ['depRate','Verified prescribed depreciation rate (%) — one ordinary block','number',0],
+ ['depOpeningOld','Opening tax WDV — old regime (₹)','number',0],
+ ['depOpeningNew','Opening tax WDV — new regime (₹)','number',0],
+ ['depFull','Eligible additions used at least 180 days (₹)','number',0],
+ ['depHalf','Eligible additions used less than 180 days (₹)','number',0],
+ ['depreciationVerified','Verify ordinary block, rate, use and WDV; no disposals or special depreciation','checkbox'],
+ ['addBackOld','Old regime other verified tax add-backs (₹)','number',0],['deductOld','Old regime other verified tax deductions (₹)','number',0],
+ ['addBackNew','New regime other verified tax add-backs (₹)','number',0],['deductNew','New regime other verified tax deductions (₹)','number',0],
  ['nonAuditVerified','Tax audit not applicable, including presumptive history and other statutory tests','checkbox'],
  ['verified','All book-to-tax adjustments independently verified','checkbox']
  ]
@@ -77,4 +93,15 @@ export function readDetailedRows(id){
   if(el.dataset.detailKey==='ceiling')v=Number(v);
   return [el.dataset.detailKey,v];
  })));
+}
+
+export function readBusinessDetails(){
+ const p=readDetailedRows('businessDetails')[0];
+ const block=opening=>({opening,rate:p.depRate,full:p.depFull,half:p.depHalf,verified:p.depreciationVerified});
+ if(p.depRate||p.depOpeningOld||p.depOpeningNew||p.depFull||p.depHalf){
+  if(!p.depRate)throw new RangeError('Enter verified depreciation rate for the block');
+  p.depreciationBlocksOld=[block(p.depOpeningOld)];
+  p.depreciationBlocksNew=[block(p.depOpeningNew)];
+ }
+ return p;
 }
