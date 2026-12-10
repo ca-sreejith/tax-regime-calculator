@@ -1,4 +1,4 @@
-import { initializeDetailedForms, syncDetailedForms, readDetailedRows } from './detail-forms.js';
+import { initializeDetailedForms, syncDetailedForms, readDetailedRows, readBusinessDetails } from './detail-forms.js';
 import { runTaxComparison } from './engine.js';
     import { getTaxRules } from './rules/ty-2026-27.js';
     import { computePresumptiveProfit } from './presumptive.js';
@@ -221,7 +221,7 @@ import { runTaxComparison } from './engine.js';
           interest: num('hpInterest'),
           ...(document.getElementById('hpType').value === 'multiple' ? {selfOccupiedCount:num('selfOccupiedCount'),selfEligibleInterest:num('selfEligibleInterest'),multipleVerified:chk('multipleVerified')} : {})
         },
-        pgbp: chk('pgbpEnabled') && document.getElementById('pgbpMode').value==='normal' && chk('businessDetailed') ? {enabled:true,mode:'normal',details:readDetailedRows('businessDetails')[0]} : {
+        pgbp: chk('pgbpEnabled') && document.getElementById('pgbpMode').value==='normal' && chk('businessDetailed') ? {enabled:true,mode:'normal',details:readBusinessDetails()} : {
           enabled: chk('pgbpEnabled'),
           netProfit: effectiveProfit,
           ...(document.getElementById('pgbpMode').value === 'normal' ? {mode:'normal',netProfitNew:document.getElementById('netProfitNew').value === '' ? effectiveProfit : num('netProfitNew')} : presumptiveInputs(document.getElementById('pgbpMode').value))
@@ -242,6 +242,7 @@ import { runTaxComparison } from './engine.js';
           dividend: num('dividend'),
           other: num('otherOs'),
           familyPension: num('familyPension'),
+          nonExemptMoneyGifts:num('nonExemptMoneyGifts'),verifiedPropertyGiftIncome:num('verifiedPropertyGiftIncome'),enhancedCompInterest:num('enhancedCompInterest'),otherDetailsVerified:chk('otherDetailsVerified'),
           lotteryWinnings:num('lotteryWinnings'),onlineGamingNetWinnings:num('onlineGamingNetWinnings'),vdaTaxableGain:num('vdaTaxableGain'),specialIncomeVerified:chk('specialIncomeVerified')
         },
         unsupportedScenario: chk('unsupportedScenario'),
