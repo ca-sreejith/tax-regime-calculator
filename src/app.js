@@ -211,7 +211,7 @@ import { runTaxComparison } from './engine.js';
           oldRegimeExemption: num('oldRegimeExemption'),
           hraPeriods: (num('hraReceived')>0 || num('hraRent')>0) ? [{salary:num('hraSalary'),hra:num('hraReceived'),rent:num('hraRent'),city:document.getElementById('hraCity').value,eligible:chk('hraEligible')}] : []
         },
-        auditRequired: document.getElementById('filingCategory').value==='audit',
+        auditRequired: document.getElementById('filingCategory').value==='audit' || (chk('pgbpEnabled') && !chk('businessNonAudit')),
         transferPricing: document.getElementById('filingCategory').value==='transferPricing',
         houseProperty: chk('hpEnabled') && chk('hpDetailed') ? {enabled:true,type:'detailed',properties:readDetailedRows('hpDetails')} : {
           enabled: chk('hpEnabled'),
