@@ -62,7 +62,8 @@ button.theme-switch {position:relative;display:inline-block;width:60px;height:36
 .currency-symbol {padding-left:12px;color:var(--muted);font-weight:600;flex-shrink:0}
 .currency-field input[data-currency] {border:0;box-shadow:none;background:transparent;padding-left:8px;min-width:0;flex:1;font-variant-numeric:tabular-nums}
 .currency-field input[data-currency]:focus {outline:none;box-shadow:none}
-.professional-help {display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
+.professional-help {display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-top:24px}
+.professional-link {max-width:100%;box-sizing:border-box;text-align:center;overflow-wrap:anywhere}
 .professional-help>div {flex:1 1 260px;min-width:0}
 .professional-help h3 {margin:0 0 6px;color:var(--primary);font-size:17px}
 .professional-help p {margin:0;color:var(--muted);font-size:13px}
